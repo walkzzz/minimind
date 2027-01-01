@@ -25,3 +25,7 @@ docs-minimind/
 !.csiv/issues.json
 !.csiv/复盘报告.md
 !.csiv/ci_runs.jsonl
+
+# coverage 原始数据（每次重算都变，不入库；度量结果写 .csiv/observation.json）
+.coverage
+.coverage.*
