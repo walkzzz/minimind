@@ -1,0 +1,21 @@
+{
+  "note": "门禁步骤的单一事实源。hl_checks/run_gate.ps1（本地手动）、.github/workflows/hl-gate.yml（CI）与 hl_checks/run_gate_steps.py（留痕运行器）都以本文件为准；hl_tests/test_gate_parity.py 负责钉住三处不漂移。",
+  "steps": [
+    {
+      "id": "invariants",
+      "title": "数值与数据管线不变量（hl_tests，排除 holdout）",
+      "cmd": "python -m pytest hl_tests -q -p no:cacheprovider --ignore=hl_tests/holdout",
+      "expect": "exit_code",
+      "timeout": 900
+    },
+    {
+      "id": "static_debt",
+      "title": "静态债（ruff 发现数 ≤ 预算）",
+      "cmd": "python hl_checks/lint_count.py",
+      "expect": "stdout_int",
+      "op": "<=",
+      "value": 93,
+      "timeout": 300
+    }
+  ]
+}

@@ -6,13 +6,16 @@
 ## 目录
 
 ```
-hl.config.json          评分器契约（checks / holdout / snapshot.ignore / budget）
-hl_tests/               主评分器（秒级、CPU、小配置）
-hl_tests/holdout/       验真集：全程不参与调参，只在收尾跑一次
-hl_checks/lint_count.py 静态债计数器（把 ruff 发现条数打成单个整数）
-hl_checks/run_gate.ps1  Windows 一键门禁
-requirements-dev.txt    门禁依赖（torch 需单独从 cpu 索引装）
-.hl/                    运行状态：score.json / state.json / ledger.jsonl / best 快照 / NOTES.md
+hl.config.json              评分器契约（checks / holdout / snapshot.ignore / budget）
+hl_tests/                   主评分器（秒级、CPU、小配置）+ integration/ 拼装与入口脚本契约
+hl_tests/holdout/           验真集：全程不参与调参，只在收尾跑一次
+hl_checks/lint_count.py     静态债计数器（把 ruff 发现条数打成单个整数）
+hl_checks/gate_steps.json   门禁步骤的单一事实源（本地 ps1 与 CI yml 都以它为准）
+hl_checks/run_gate.ps1      Windows 一键门禁
+hl_checks/run_gate_steps.py 按 gate_steps.json 跑门禁，并把每次运行写进 .csiv/gate_runs.jsonl
+hl_tests/test_gate_parity.py 钉住「三处门禁定义不漂移」
+requirements-dev.txt        门禁依赖（torch 需单独从 cpu 索引装）
+.hl/                        运行状态：score.json / state.json / ledger.jsonl / best 快照 / NOTES.md
 ```
 
 ## 判据清单（权重一旦定下不许随轮次改）
@@ -58,6 +61,19 @@ python "$sk\hl_round.py"  --root . holdout
 `.github/workflows/hl-gate.yml`：push / PR 时跑「不变量 + 静态债」两道门，
 **故意排除 `hl_tests/holdout`** —— 它只在本地收尾时用一次，进 CI 就变成被天天看过的评测集。
 
+门禁有三处表达，靠 `hl_checks/gate_steps.json` 做单一事实源：`run_gate.ps1`（本地手动）、
+`hl-gate.yml`（CI）、`run_gate_steps.py`（留痕）。`hl_tests/test_gate_parity.py` 钉住三件事：
+pytest 命令逐字一致、静态债预算只有一个数、holdout 两处都排除。已做反证——改一处预算，用例立刻红。
+
+**本地跑过不等于 CI 跑过**。要留痕用：
+
+```powershell
+python hl_checks/run_gate_steps.py          # 逐步跑 + 追加 .csiv/gate_runs.jsonl
+```
+
+记录里 `runner=local-manual`，本地统计写 `state.json` 的 `local_gate_runs`；
+它**故意不写 `gate_hits`**（那是 CI 拦截口径），避免拿本地手跑冒充「有拦截数据」。
+
 ## 加一条新 check 的三条硬要求
 
 1. **必须机器可判**：命令退出码，或 stdout 里能解析的数字。不许用 LLM 打分。
@@ -79,7 +95,8 @@ python -m csiv_runtime ask "测试分层怎么样" --project .           # 判�
 
 `make_layers.py` 的口径写死可复算：count 取 `pytest --collect-only` 的行数，
 minutes 是实跑墙钟，asserts 用 `ast` 数测试文件里的 `assert` 语句。
-本仓库没有 api / e2e 层，就如实写 0，不拿单元用例去凑另外两层。
+unit = `hl_tests` 顶层（单件契约）、api = `hl_tests/integration`（拼装与入口脚本契约）；
+本仓库没有 e2e 层（不起服务、不跑完整训练脚本），就如实写 0，不拿别层用例去凑。
 
 **注意**：发布前门禁（`ask "这个仓库能不能发"`）需要七维观测 `{p,c,d,e,tau,tfb,f}`。
 这七个数不能手填，用脚本实测：
@@ -95,11 +112,11 @@ python -m csiv_runtime ask "逃逸率怎么样" --project .        # 读 .csiv/i
 | 维度 | 取数方式 | 当前实测 |
 |---|---|---|
 | `p` 通过率 | junit xml 里 passed ÷ 收集数 | 1.0 |
-| `c` 覆盖率 | `coverage run` 的 covered ÷ statements（source = model/dataset/trainer/scripts） | 0.16 |
+| `c` 覆盖率 | `coverage run` 的 covered ÷ statements（source = model/dataset/trainer/scripts） | 0.2345 |
 | `d` 缺陷密度 | 台账条目 ÷ 被测源码千行（非空非注释行） | 1.24 /kloc |
 | `e` 逃逸率 | post-release ÷ 已标阶段（未标的不进分母） | 0.0（从未发布，见下） |
 | `tau` 修复时长 | 每条 fixed_at − found_at 的小时均值 | 0.037 h |
-| `tfb` 反馈时长 | 门禁用例实跑墙钟（分钟） | 0.22 min |
+| `tfb` 反馈时长 | 门禁用例实跑墙钟（分钟） | 0.48 min（随机器冷热在 0.2~0.8 间波动，别当趋势读） |
 | `f` flaky 率 | 连跑两遍结果不一致的用例 ÷ 总数 | 0.0 |
 
 `.csiv/issues.jsonl` 是缺陷台账，一行一条：`id / title / module / check / severity / impact /
@@ -111,7 +128,8 @@ found_phase(pre-release|post-release) / found_at / fixed_at / repro / evidence`�
 
 - `e = 0` 是**定义性**结果，不是质量结论：本项目从未发布，没有任何 post-release 发现。
   一旦发布，第一批线上缺陷会立刻把它拉起来；在那之前它不提供信息量。
-- `c = 0.16` 是**真的低**：hl_tests 钉的是不变量（形状、异常、掩码、编码），不是全量分支覆盖。
+- `c = 0.2345` 是**真的低**（准出口径要求 60%）：hl_tests 钉的是不变量（形状、异常、掩码、编码），不是全量分支覆盖。
   健康度算子给的处置是「补变更分支的断言，而不是刷全量历史覆盖率」——这条别读反。
+  低的那部分集中在 8 个还没被盖住的入口脚本（grpo/ppo/agent/distillation/tokenizer 等）与 4 个 `scripts/*`。
 
 
