@@ -1,13 +1,13 @@
 {
  "unit": {
   "count": 67,
-  "minutes": 0.61,
+  "minutes": 0.37,
   "asserts": 98
  },
  "api": {
-  "count": 22,
-  "minutes": 0.41,
-  "asserts": 62
+  "count": 29,
+  "minutes": 0.28,
+  "asserts": 95
  },
  "e2e": {
   "count": 0,

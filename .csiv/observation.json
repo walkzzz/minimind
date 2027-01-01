@@ -1,29 +1,29 @@
 {
  "p": 1.0,
- "c": 0.3079,
+ "c": 0.3871,
  "d": 1.4415,
  "e": 0.0,
  "tau": 0.047,
- "tfb": 0.603,
+ "tfb": 0.3506,
  "f": 0.0,
- "at": "2027-01-01T22:00:27+08:00",
+ "at": "2027-01-01T22:35:29+08:00",
  "values": {
   "p": 1.0,
-  "c": 0.3079,
+  "c": 0.3871,
   "d": 1.4415,
   "e": 0.0,
   "tau": 0.047,
-  "tfb": 0.603,
+  "tfb": 0.3506,
   "f": 0.0
  },
  "provenance": {
   "p": {
    "cmd": "pytest hl_tests --ignore=hl_tests/holdout",
-   "collected": 89,
-   "passed": 89
+   "collected": 96,
+   "passed": 96
   },
   "tfb": {
-   "wall_seconds": 36.18,
+   "wall_seconds": 21.04,
    "note": "门禁用例实跑墙钟，含解释器启动"
   },
   "f": {
@@ -32,12 +32,12 @@
   },
   "c": {
    "statements": 3296,
-   "covered": 1015,
-   "percent": "31",
+   "covered": 1276,
+   "percent": "39",
    "lib_scope": {
     "statements": 476,
-    "covered": 420,
-    "c": 0.8824,
+    "covered": 421,
+    "c": 0.8845,
     "note": "只算 model/ 与 dataset/，不含 trainer/scripts 的入口脚本"
    }
   },
