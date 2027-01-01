@@ -16,6 +16,13 @@
       "op": "<=",
       "value": 93,
       "timeout": 300
+    },
+    {
+      "id": "doc_numbers",
+      "title": "文档写死的数字必须等于已记录度量（准出表 / hl_checks 说明）",
+      "cmd": "python hl_checks/check_doc_numbers.py",
+      "expect": "exit_code",
+      "timeout": 300
     }
   ]
 }

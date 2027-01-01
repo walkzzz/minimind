@@ -101,6 +101,19 @@ def test_step_declaration_is_complete(step):
     assert step.get("timeout", 0) > 0
 
 
+@pytest.mark.parametrize("step", STEPS["steps"], ids=[s["id"] for s in STEPS["steps"]])
+def test_every_step_is_wired_in_all_three_places(step):
+    """事实源里声明的每一步，都必须真的在本地脚本和 CI 里被执行。
+
+    这条补的是 parity 的漏洞：以前只钉住 pytest 命令与静态债预算这两个「特例」，
+    于是新增一步（比如文档数字）时，json 改了、ps1 与 yml 忘了加，三处照样绿，
+    而这一步其实从来没跑过——门禁看起来更严，实际更松。
+    """
+    cmd = norm(step["cmd"])
+    assert cmd in norm(PS1), f"run_gate.ps1 没有执行 {step['id']}：{step['cmd']}"
+    assert cmd in norm(YML), f"hl-gate.yml 没有执行 {step['id']}：{step['cmd']}"
+
+
 def test_no_python_file_carries_exec_bit():
     """跨平台一致性：没有任何被跟踪的 .py 带可执行位。
 

@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 Push-Location -LiteralPath (Split-Path -Parent $PSScriptRoot)
 
 $budget = 93
-Write-Host "步骤 1/2：数值与数据管线不变量（hl_tests，排除 holdout）"
+Write-Host "步骤 1/3：数值与数据管线不变量（hl_tests，排除 holdout）"
 python -m pytest hl_tests -q -p no:cacheprovider --ignore=hl_tests/holdout
 if ($LASTEXITCODE -ne 0) {
     Write-Host "FAIL: 不变量变红，说明有真实回归，不要提交。" -ForegroundColor Red
@@ -12,7 +12,7 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-Write-Host "步骤 2/2：静态债（ruff 发现数 <= $budget）"
+Write-Host "步骤 2/3：静态债（ruff 发现数 <= $budget）"
 $raw = python hl_checks/lint_count.py
 $n = $raw.Trim()
 Write-Host "      ruff findings: $n / $budget"
@@ -23,6 +23,14 @@ if ($LASTEXITCODE -ne 0) {
 }
 if ([int]$n -gt $budget) {
     Write-Host "FAIL: 静态债超出预算，先修再提交（阈值在 hl.config.json 的 lint 判据里）。" -ForegroundColor Red
+    Pop-Location
+    exit 1
+}
+
+Write-Host "步骤 3/3：文档数字（文档里写死的数必须等于已记录度量）"
+python hl_checks/check_doc_numbers.py
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "FAIL: 文档数字与实测不一致（改文档或改正度量，不许各说各话）。" -ForegroundColor Red
     Pop-Location
     exit 1
 }
