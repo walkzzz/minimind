@@ -1,3 +1,18 @@
+"""
+本地推理与对话脚本：加载训练好的权重，跑「自动测试」或「手动聊天」。
+
+两种加载路径（由 --load_from 自动判断）：
+    --load_from model（默认，目录名恰好是 model）→ 走 MiniMind 原生 .pth：
+        用 --weight/--hidden_size/--num_hidden_layers/--use_moe 拼出权重文件名，
+        strict=True 加载，可选再叠加一个 LoRA 权重；
+    其它路径 → 当作文本已转换好的 HF 目录，trust_remote_code 方式加载。
+
+其它值得注意的点：
+    - --inference_rope_scaling 开启 4 倍 RoPE 外推，只解决「位置编码失效」，不等于模型真的会读长文；
+    - --open_thinking 控制是否在 chat template 里插入思考开关；
+    - 每轮随机播种（setup_seed），让同一问题多次运行有不同采样；
+    - --historys 必须为偶数（一问一答成对），否则上下文里会出现角色错位。
+"""
 import os
 import time
 import argparse
@@ -11,8 +26,15 @@ from trainer.trainer_utils import setup_seed, get_model_params
 warnings.filterwarnings('ignore')
 
 def init_model(args):
+    """
+    按 args 加载模型与分词器，返回 (model, tokenizer)，模型已切到 eval 模式并放到目标设备。
+
+    分支依据：如果 --load_from 的目录名就是 'model'，认为用户想加载仓库里的原生权重；
+    否则认为该路径是已经转换好的 transformers 目录。
+    """
     tokenizer = AutoTokenizer.from_pretrained(args.load_from)
     if os.path.basename(os.path.normpath(args.load_from)) == 'model':
+        # 原生权重：配置必须与训练时一致，否则 strict 加载会因为形状不匹配直接报错
         model = MiniMindForCausalLM(MiniMindConfig(
             hidden_size=args.hidden_size,
             num_hidden_layers=args.num_hidden_layers,
@@ -23,11 +45,14 @@ def init_model(args):
         ckp = os.path.join(args.save_dir, f'{args.weight}_{args.hidden_size}{moe_suffix}.pth')
         model.load_state_dict(torch.load(ckp, map_location=args.device), strict=True)
         if args.lora_weight != 'None':
+            # LoRA：先按训练时的 rank 插入旁路结构，再把增量权重灌进去
             apply_lora(model, rank=args.lora_rank)
             load_lora(model, os.path.join(args.save_dir, f'{args.lora_weight}_{args.hidden_size}{moe_suffix}.pth'))
     else:
+        # HF 目录：自定义架构通过 auto_map 注册，需 trust_remote_code
         model = AutoModelForCausalLM.from_pretrained(args.load_from, trust_remote_code=True)
     get_model_params(model, model.config)
+    # 只在 CUDA 上转 half：CPU 上 fp16 部分算子不支持，会变慢甚至报错
     if torch.device(args.device).type == 'cuda': model = model.half()
     return model.eval().to(args.device), tokenizer
 
@@ -51,6 +76,7 @@ def main():
     parser.add_argument('--device', default='cuda' if torch.cuda.is_available() else 'cpu', type=str, help="运行设备")
     args = parser.parse_args()
     
+    # 自动测试用的固定问题集：覆盖常识、代码、解释、建议、科普等多种题型
     prompts = [
         '你有什么特长？',
         '为什么天空是蓝色的',
@@ -65,17 +91,23 @@ def main():
     conversation = []
     model, tokenizer = init_model(args)
     input_mode = int(input('[0] 自动测试\n[1] 手动输入\n'))
+    # TextStreamer：边生成边打印；skip_prompt 只显示新内容，skip_special_tokens 过滤 <|im_end|> 之类的标记
     streamer = TextStreamer(tokenizer, skip_prompt=True, skip_special_tokens=True)
     
+    # 自动模式遍历内置问题；手动模式下 iter(callable, sentinel) 会在读到空行时结束循环
     prompt_iter = prompts if input_mode == 0 else iter(lambda: input('💬: '), '')
     for prompt in prompt_iter:
+        # 每轮换种子：避免同一问题在多次运行中得到完全一样的输出
         setup_seed(random.randint(0, 31415926))
         if input_mode == 0: print(f'💬: {prompt}')
+        # 只保留最近 N 轮历史（N 按条计，因此需要是偶数），0 则完全不带历史
         conversation = conversation[-args.historys:] if args.historys else []
         conversation.append({"role": "user", "content": prompt})
         if 'pretrain' in args.weight:
+            # 基座模型没学过对话模板，直接「bos + 原文」做续写式生成
             inputs = tokenizer.bos_token + prompt
         else:
+            # 指令/对齐模型走标准 chat template；open_thinking 决定模板是否引导思考
             inputs = tokenizer.apply_chat_template(conversation, tokenize=False, add_generation_prompt=True, open_thinking=bool(args.open_thinking))
         
         inputs = tokenizer(inputs, return_tensors="pt", truncation=True).to(args.device)
@@ -88,12 +120,15 @@ def main():
             pad_token_id=tokenizer.pad_token_id, eos_token_id=tokenizer.eos_token_id,
             top_p=args.top_p, temperature=args.temperature, repetition_penalty=1
         )
+        # 解码时切掉输入部分，只保留新生成的 token
         response = tokenizer.decode(generated_ids[0][len(inputs["input_ids"][0]):], skip_special_tokens=True)
+        # 把回答写回历史，供下一轮携带（人工输入模式下就是多轮对话）
         conversation.append({"role": "assistant", "content": response})
         gen_tokens = len(generated_ids[0]) - len(inputs["input_ids"][0])
         print(f'\n[Speed]: {gen_tokens / (time.time() - st):.2f} tokens/s\n\n') if args.show_speed else print('\n\n')
 
 if __name__ == "__main__":
+    # Ctrl+C / 输入流结束都视为正常退出，不打印异常堆栈
     try:
         main()
     except (EOFError, KeyboardInterrupt):
