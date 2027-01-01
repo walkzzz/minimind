@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import re
 import statistics
 import subprocess
 import sys
@@ -42,7 +41,8 @@ def run_pytest(extra: list[str]) -> tuple[int, dict[str, str], float]:
         cmd = [sys.executable, "-m", "pytest", str(TESTS), f"--ignore={IGNORE}",
                "-q", "--no-header", f"--junitxml={xml_path}", *extra]
         t0 = time.time()
-        proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", check=False)
         wall = time.time() - t0
         outcomes: dict[str, str] = {}
         if xml_path.is_file():
@@ -62,12 +62,14 @@ def coverage_ratio() -> tuple[float | None, dict]:
             run = subprocess.run([sys.executable, "-m", "coverage", "run", f"--data-file={data}",
                                   f"--source={','.join(SOURCE_DIRS)}",
                                   "-m", "pytest", str(TESTS), f"--ignore={IGNORE}", "-q", "--no-header"],
-                                 cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace")
+                                 cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+                                 errors="replace", check=False)
             if run.returncode != 0:
                 return None, {"why": "coverage run 失败（用例未全过？）", "exit": run.returncode}
             out = subprocess.run([sys.executable, "-m", "coverage", "json", f"--data-file={data}",
                                   "-o", str(rep), "--pretty-print"], cwd=ROOT,
-                                 capture_output=True, text=True, encoding="utf-8", errors="replace")
+                                 capture_output=True, text=True, encoding="utf-8",
+                                 errors="replace", check=False)
             if out.returncode != 0 or not rep.is_file():
                 return None, {"why": "coverage json 失败", "stderr": out.stderr[-400:]}
             doc = json.loads(rep.read_text(encoding="utf-8"))
@@ -108,10 +110,10 @@ def load_issues() -> list[dict]:
 
 def hours_between(a: str, b: str) -> float | None:
     def parse(s: str) -> datetime:
-        return datetime.fromisoformat(s.replace("Z", "+00:00"))
+        return datetime.fromisoformat(s)
     try:
         return (parse(b) - parse(a)).total_seconds() / 3600.0
-    except Exception:
+    except (TypeError, ValueError):
         return None
 
 
@@ -126,13 +128,13 @@ def append_history(values: dict) -> dict:
     if hist_path.is_file():
         try:
             doc = json.loads(hist_path.read_text(encoding="utf-8"))
-        except Exception:
+        except (OSError, ValueError):
             doc = {"history": []}
     doc.setdefault("history", [])
 
     sys.path.insert(0, r"C:\Users\Administrator\.agents\skills\csiv-runtime")
-    from csiv_runtime.core import Context, Ledger, MsgHub, Store  # noqa: PLC0415
-    from csiv_runtime.core.operator import REGISTRY  # noqa: PLC0415
+    from csiv_runtime.core import Context, Ledger, MsgHub, Store
+    from csiv_runtime.core.operator import REGISTRY
 
     root = str(ROOT)
     ctx = Context(run_id="obs", project_dir=root, store=Store(root), ledger=Ledger(root), bus=MsgHub())
@@ -209,7 +211,8 @@ def main() -> int:
         try:
             entry = append_history(values)
             print(f"H={entry['H']} band={entry['band']} -> .csiv/metrics.json（第 {len(json.loads((ROOT / '.csiv/metrics.json').read_text(encoding='utf-8'))['history'])} 个样本）")
-        except Exception as exc:  # 算子不可用不该让采集失败：观测文件已落盘
+        except (ImportError, KeyError, OSError, RuntimeError, TypeError, ValueError) as exc:
+            # 算子不可用不该让采集失败：观测文件已落盘，只记一句
             print(f"跳过 history 追加：{exc}", file=sys.stderr)
     if code1 != 0:
         print(f"注意：用例退出码 {code1}（通过率按 junit 结果统计，不因非零退出而掩盖）", file=sys.stderr)
