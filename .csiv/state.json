@@ -1,29 +1,29 @@
 {
- "gate_mode": "block",
- "gate_hits": {
-  "blocked": 2,
-  "alarmed": 0
- },
- "note": "门禁强度由 alarm 改为 block：CI 已真跑 3 次，其中 2 次红都拦住了真实问题（第一次红拦下 96>93 的自伤，第二次红拦下 EXE002 跨平台差异），第 3 次绿。诚实边界：仓库未设 branch protection，所以「阻断」靠 CI 变红而非强制禁推；真正强制需要开保护规则。",
- "gate_commands": [
-  "powershell -NoProfile -File hl_checks/run_gate.ps1",
-  "python -m pytest hl_tests --ignore=hl_tests/holdout -q",
-  "python hl_checks/lint_count.py"
- ],
- "at": "2027-01-01T11:05:00+08:00",
- "local_gate_runs": {
-  "total": 3,
-  "red": 1,
-  "last_at": "2027-01-01T13:52:13+08:00",
-  "last_verdict": "PASS",
-  "note": "本地手动跑出的统计，**不是** CI 拦截数据；gate_hits 只由阻断态门禁计数"
- },
- "ci": {
-  "repo": "walkzzz/minimind",
-  "total": 3,
-  "red": 2,
-  "green": 1,
-  "last_green": "53144137984",
-  "note": "真实 GitHub Actions 运行；red 两次都是静态债，且都指向同一个跨平台缺陷（EXE002）"
- }
+  "gate_mode": "block",
+  "gate_hits": {
+    "blocked": 2,
+    "alarmed": 0
+  },
+  "note": "门禁强度由 alarm 改为 block：CI 已真跑 3 次，其中 2 次红都拦住了真实问题（第一次红拦下 96>93 的自伤，第二次红拦下 EXE002 跨平台差异），第 3 次绿。诚实边界：仓库未设 branch protection，所以「阻断」靠 CI 变红而非强制禁推；真正强制需要开保护规则。",
+  "gate_commands": [
+    "powershell -NoProfile -File hl_checks/run_gate.ps1",
+    "python -m pytest hl_tests --ignore=hl_tests/holdout -q",
+    "python hl_checks/lint_count.py"
+  ],
+  "at": "2027-01-01T11:05:00+08:00",
+  "local_gate_runs": {
+    "total": 3,
+    "red": 1,
+    "last_at": "2027-01-01T13:52:13+08:00",
+    "last_verdict": "PASS",
+    "note": "本地手动跑出的统计，**不是** CI 拦截数据；gate_hits 只由阻断态门禁计数"
+  },
+  "ci": {
+    "repo": "walkzzz/minimind",
+    "total": 5,
+    "red": 2,
+    "green": 3,
+    "last_green": 53144979637,
+    "note": "记录到 head 3967d49 为止；7b543c6/3967d49 两次推送各触发一次，均 success。仓库未设 branch protection，阻断靠 CI 变红。"
+  }
 }
