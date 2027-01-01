@@ -12,18 +12,18 @@
   ],
   "at": "2027-01-01T11:05:00+08:00",
   "local_gate_runs": {
-    "total": 3,
+    "total": 4,
     "red": 1,
-    "last_at": "2027-01-01T13:52:13+08:00",
+    "last_at": "2027-01-01T21:48:45+08:00",
     "last_verdict": "PASS",
     "note": "本地手动跑出的统计，**不是** CI 拦截数据；gate_hits 只由阻断态门禁计数"
   },
   "ci": {
     "repo": "walkzzz/minimind",
-    "total": 5,
+    "total": 6,
     "red": 2,
-    "green": 3,
-    "last_green": 53144979637,
-    "note": "记录到 head 3967d49 为止；7b543c6/3967d49 两次推送各触发一次，均 success。仓库未设 branch protection，阻断靠 CI 变红。"
+    "green": 4,
+    "last_green": 53147392151,
+    "note": "记录到 head ed82cc4 为止：3 次早期运行（2 红 1 绿，EXE002 跨平台差异）+ 3 次证据提交（均绿）。仓库未设 branch protection，阻断靠 CI 变红。"
   }
 }
