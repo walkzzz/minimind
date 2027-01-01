@@ -12,7 +12,7 @@
  ],
  "at": "2027-01-02T01:26:00+08:00",
  "local_gate_runs": {
-  "total": 10,
+  "total": 11,
   "red": 1,
   "last_at": "2027-01-02T01:23:59+08:00",
   "last_verdict": "PASS",
@@ -20,10 +20,10 @@
  },
  "ci": {
   "repo": "walkzzz/minimind",
-  "total": 10,
+  "total": 11,
   "red": 2,
-  "green": 8,
-  "last_green": 53154336564,
-  "note": "记录到 head 58f44fe 为止：2 红都是 EXE002 跨平台差异（拦住了真问题），其后全绿。仓库未设 branch protection，阻断靠 CI 变红。"
+  "green": 9,
+  "last_green": 53172813447,
+  "note": "记录到 head 333a664 为止：2 红都是 EXE002 跨平台差异（拦住了真问题），其后全绿。仓库未设 branch protection，阻断靠 CI 变红。"
  }
 }
