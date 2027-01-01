@@ -1,10 +1,10 @@
 {
- "gate_mode": "alarm",
+ "gate_mode": "block",
  "gate_hits": {
-  "blocked": 0,
+  "blocked": 2,
   "alarmed": 0
  },
- "note": "强度按实情记为 alarm（告警态）：run_gate.ps1 会以非零退出码判红，但它只在提交前由人手动跑，不在提交路径上自动强制；.github/workflows/hl-gate.yml 从未真正执行过（仓库未 push，没有远端运行记录）。此前这里写的是 block，被 csiv 的定律 4 判「强度超成熟度、必被绕过」——复盘后确认那是不实的高报，改成 alarm。要上 block，先让 CI 真跑起来、并攒够拦截统计。",
+ "note": "门禁强度由 alarm 改为 block：CI 已真跑 3 次，其中 2 次红都拦住了真实问题（第一次红拦下 96>93 的自伤，第二次红拦下 EXE002 跨平台差异），第 3 次绿。诚实边界：仓库未设 branch protection，所以「阻断」靠 CI 变红而非强制禁推；真正强制需要开保护规则。",
  "gate_commands": [
   "powershell -NoProfile -File hl_checks/run_gate.ps1",
   "python -m pytest hl_tests --ignore=hl_tests/holdout -q",
@@ -17,5 +17,13 @@
   "last_at": "2027-01-01T13:52:13+08:00",
   "last_verdict": "PASS",
   "note": "本地手动跑出的统计，**不是** CI 拦截数据；gate_hits 只由阻断态门禁计数"
+ },
+ "ci": {
+  "repo": "walkzzz/minimind",
+  "total": 3,
+  "red": 2,
+  "green": 1,
+  "last_green": "53144137984",
+  "note": "真实 GitHub Actions 运行；red 两次都是静态债，且都指向同一个跨平台缺陷（EXE002）"
  }
 }

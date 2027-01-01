@@ -1,13 +1,13 @@
 {
  "generated_from": ".csiv/issues.jsonl",
  "note": "由 issues.jsonl 派生的汇总视图，供 csiv maturity 判 L4；明细不在此文件重复",
- "total": 6,
- "closed": 6,
+ "total": 7,
+ "closed": 7,
  "open": 0,
  "post_release": 0,
  "by_severity": {
   "high": 5,
-  "medium": 1
+  "medium": 2
  },
  "retro": ".csiv/复盘报告.md",
  "ids": [
@@ -16,6 +16,7 @@
   "IS-03",
   "IS-04",
   "IS-05",
-  "IS-06"
+  "IS-06",
+  "IS-07"
  ]
 }
