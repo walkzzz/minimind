@@ -1,3 +1,19 @@
+"""
+ToolCall（函数调用）能力评测脚本：让模型在指定工具清单下完成一次真实的「调用 → 取结果 → 回答」闭环。
+
+两种后端，输出的对比口径一致：
+    --backend local  直接加载本地 MiniMind 权重，用 model.generate 生成；
+    --backend api    连 OpenAI 兼容服务（如 Ollama / vLLM），走服务端的 tools 参数。
+
+工具本身仍是模拟实现（MOCK_RESULTS），因此评测不依赖网络与外部 API，
+衡量的是「模型会不会正确选工具、给参数、利用返回值」，而不是工具本身对不对。
+
+一个 case 的执行流程（见 run_case）：
+    1) 用 prompt + 工具清单渲染对话
+    2) 模型输出，解析 <tool_call> 块（或 API 返回的 tool_calls 字段）
+    3) 逐个执行工具，把结果作为 tool 消息追加回上下文
+    4) 回到 1)，直到模型不再发起调用
+"""
 import os
 import sys
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
@@ -15,6 +31,7 @@ from model.model_minimind import MiniMindConfig, MiniMindForCausalLM
 from trainer.trainer_utils import setup_seed, get_model_params, safe_math_eval
 warnings.filterwarnings('ignore')
 
+# 八个工具的定义：description 写得越具体，模型越容易正确匹配（评测里这也是变量之一）
 TOOLS = [
     {"type": "function", "function": {"name": "calculate_math", "description": "计算数学表达式的结果，支持加减乘除、幂运算、开方等", "parameters": {"type": "object", "properties": {"expression": {"type": "string", "description": "数学表达式，如123+456、2**10、sqrt(144)"}}, "required": ["expression"]}}},
     {"type": "function", "function": {"name": "get_current_time", "description": "获取当前日期和时间，支持指定时区", "parameters": {"type": "object", "properties": {"timezone": {"type": "string", "description": "时区名称，如Asia/Shanghai、America/New_York", "default": "Asia/Shanghai"}}, "required": []}}},
@@ -26,22 +43,27 @@ TOOLS = [
     {"type": "function", "function": {"name": "translate_text", "description": "将文本翻译成目标语言", "parameters": {"type": "object", "properties": {"text": {"type": "string", "description": "要翻译的文本"}, "target_language": {"type": "string", "description": "目标语言，如english、chinese、japanese、french"}}, "required": ["text", "target_language"]}}},
 ]
 
+# 工具模拟实现：返回值刻意保持简单固定，方便人工核对「模型是否真的用了工具结果」
 MOCK_RESULTS = {
     "calculate_math": lambda args: {"result": str(safe_math_eval(args.get("expression", "0")))},
     "get_current_time": lambda args: {"datetime": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "timezone": args.get("timezone", "Asia/Shanghai")},
     "random_number": lambda args: {"result": random.randint(int(args.get("min", 0)), int(args.get("max", 100)))},
     "text_length": lambda args: {"characters": len(args.get("text", "")), "words": len(args.get("text", "").split())},
+    # 注意：这里固定乘 0.621371（km→miles 系数），只演示长度换算，不区分单位方向
     "unit_converter": lambda args: {"result": round(float(args.get("value", 0)) * 0.621371, 2), "from": f"{args.get('value', 0)} {args.get('from_unit', '')}", "to": args.get("to_unit", "")},
     "get_current_weather": lambda args: {"city": args.get("location"), "temperature": "22°C", "humidity": "65%", "condition": "晴"},
     "get_exchange_rate": lambda args: {"from": args.get("from_currency", ""), "to": args.get("to_currency", ""), "rate": 7.15},
     "translate_text": lambda args: {"translated": "hello world"},
 }
 
+# 工具名 → 定义，便于按名字取 schema
 TOOL_MAP = {t["function"]["name"]: t for t in TOOLS}
 
 def get_tools(names):
+    """按名字列表取出完整工具定义，用于给每个 case 定制「可用工具集」。"""
     return [TOOL_MAP[n] for n in names]
 
+# 固定用例：cases 里给的 tools 就是「本题该用哪些工具」的期望，模型若调用清单外的工具即算错
 TEST_CASES = [
     {"prompt": "帮我算一下 256 乘以 37 等于多少", "tools": ["calculate_math", "get_current_time"]},
     {"prompt": "现在几点了？", "tools": ["get_current_time", "random_number"]},
@@ -55,6 +77,7 @@ TEST_CASES = [
 
 
 def init_model(args):
+    """加载本地模型：目录名是 'model' 走原生 pth，否则当 HF 目录加载（逻辑同 eval_llm.py）。"""
     tokenizer = AutoTokenizer.from_pretrained(args.load_from)
     if os.path.basename(os.path.normpath(args.load_from)) == 'model':
         model = MiniMindForCausalLM(MiniMindConfig(hidden_size=args.hidden_size, num_hidden_layers=args.num_hidden_layers, use_moe=bool(args.use_moe)))
@@ -69,6 +92,12 @@ def init_model(args):
 
 
 def parse_tool_calls(text):
+    """
+    从纯文本中解析 <tool_call>...</tool_call>，返回 [{name, arguments}, ...]。
+
+    与 train_agent.py 里的版本相比这里更宽松：不做结构校验，解析失败就跳过。
+    评测场景只需要「拿到能执行的调用」，容错即可，不必严格拒绝脏数据。
+    """
     matches = re.findall(r'<tool_call>(.*?)</tool_call>', text, re.DOTALL)
     calls = []
     for m in matches:
@@ -80,6 +109,12 @@ def parse_tool_calls(text):
 
 
 def parse_tool_call_from_text(content):
+    """
+    兜底解析：从「模型把工具调用写进正文」的输出里提取出 OpenAI 的 tool_calls 结构。
+
+    返回 None 表示没有调用；否则返回 [{"id", "function": {"name", "arguments"(JSON 字符串)}}]，
+    这样后续代码就能用与 API 模式完全一致的方式处理本地输出。
+    """
     pattern = r'<tool_call>\s*(\{.*?\})\s*</tool_call>'
     matches = re.findall(pattern, content, re.DOTALL)
     if not matches:
@@ -88,9 +123,18 @@ def parse_tool_call_from_text(content):
     for i, match in enumerate(matches):
         try:
             data = json.loads(match)
+            # arguments 在模型输出里可能已经是 dict，也可能是一段 JSON 字符串（Qwen 系常见形态）。
+            # 必须先把字符串还原成对象，否则 json.dumps 会双重编码：下游 json.loads 拿到的是字符串而不是 dict，
+            # execute_tool 里的 args.get() 会直接 AttributeError，把一条合法输出判成「工具执行失败」
+            args = data.get("arguments", {})
+            if isinstance(args, str):
+                try: args = json.loads(args)
+                except ValueError: args = {}
+            if not isinstance(args, dict): args = {}
             tool_calls.append({
                 "id": f"call_{i}",
-                "function": {"name": data.get("name", ""), "arguments": json.dumps(data.get("arguments", {}), ensure_ascii=False)}
+                # arguments 统一重新 dumps 成字符串，保持与 OpenAI 协议一致
+                "function": {"name": data.get("name", ""), "arguments": json.dumps(args, ensure_ascii=False)}
             })
         except Exception:
             pass
@@ -98,6 +142,12 @@ def parse_tool_call_from_text(content):
 
 
 def execute_tool(call, arguments=None):
+    """
+    执行模拟工具。call 既可以是本地模式的 dict（含 name/arguments），也可以是 API 模式的工具名字符串。
+
+    arguments 允许是 JSON 字符串或 dict，统一归一化成 dict 后再交给 MOCK_RESULTS。
+    """
+    # 兼容两种入参形态
     name = call.get("name", "") if isinstance(call, dict) else call
     try:
         raw_args = call.get("arguments", {}) if isinstance(call, dict) else arguments
@@ -110,11 +160,14 @@ def execute_tool(call, arguments=None):
     try:
         return fn(args)
     except Exception as e:
+        # 错误也作为工具结果回灌给模型，评测它的自我纠错能力
         return {"error": f"工具执行失败: {str(e)[:80]}"}
 
 
 def generate(model, tokenizer, messages, tools, args):
+    """本地生成一轮：渲染模板 → generate（流式打印）→ 解码出新增部分。"""
     streamer = TextStreamer(tokenizer, skip_prompt=True, skip_special_tokens=True)
+    # 注意这里固定 open_thinking=False：评测专注「工具调用」本身，不希望思考段干扰格式
     input_text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True, tools=tools, open_thinking=False)
     inputs = tokenizer(input_text, return_tensors="pt", truncation=True).to(args.device)
     st = time.time()
@@ -132,12 +185,20 @@ def generate(model, tokenizer, messages, tools, args):
 
 
 def chat_api(client, messages, tools, args, stream=True):
+    """
+    API 模式一轮交互，返回 (content, tool_calls)。
+
+    流式下的难点：tool_calls 是被切成小片逐个到达的，
+    必须按 chunk.index 归位，再把 id / name / arguments 逐段字符串拼接起来，
+    arguments 拼完才是一个完整 JSON。这里用 while 扩容保证 index 不连续也不越界。
+    """
     response = client.chat.completions.create(
         model=args.api_model, messages=messages, tools=tools,
         stream=stream, temperature=args.temperature,
         max_tokens=8192, top_p=args.top_p
     )
     if not stream:
+        # 非流式：优先用协议字段 tool_calls；服务端不支持时退化为从正文解析
         choice = response.choices[0]
         content = choice.message.content or ""
         tool_calls = choice.message.tool_calls
@@ -158,6 +219,7 @@ def chat_api(client, messages, tools, args, stream=True):
             if tool_calls is None:
                 tool_calls = []
             for tc_chunk in delta.tool_calls:
+                # index 缺省时按「追加到末尾」处理
                 idx = tc_chunk.index if tc_chunk.index is not None else len(tool_calls)
                 while len(tool_calls) <= idx:
                     tool_calls.append({
@@ -172,12 +234,22 @@ def chat_api(client, messages, tools, args, stream=True):
                     if tc_chunk.function.arguments:
                         tool_calls[idx]["function"]["arguments"] += tc_chunk.function.arguments
     print()
+    # 有些服务把调用写在正文里而不是 delta.tool_calls，这里兜底解析一次
     if not tool_calls:
         tool_calls = parse_tool_call_from_text(content)
     return content, tool_calls
 
 
 def run_case(prompt, tools, args, model=None, tokenizer=None, client=None):
+    """
+    执行一个评测 case 的多轮闭环，直到模型不再发起工具调用。
+
+    两个后端在「消息结构」上有本质差别，因此分支较多：
+        local：assistant 消息只放 content（工具调用就写在正文的 <tool_call> 里），
+               工具结果作为纯 tool 消息追加；
+        api  ：assistant 消息需要正式的 tool_calls 字段，tool 消息还需要 tool_call_id 与之一一对应。
+    这里把两者统一成内部形式 {"id","name","arguments"}，再按后端转回各自协议。
+    """
     messages = [{"role": "user", "content": prompt}]
     while True:
         if args.backend == 'local':
@@ -185,20 +257,25 @@ def run_case(prompt, tools, args, model=None, tokenizer=None, client=None):
             tool_calls = parse_tool_calls(content)
         else:
             content, tool_calls = chat_api(client, messages, tools, args, stream=bool(args.stream))
+        # 没有工具调用 → 模型给出了最终回答，结束
         if not tool_calls:
             break
+        # 归一化：本地模式已是 dict，API 模式是 OpenAI 的 ToolCall 对象，需要取属性
         tool_calls = [{
             "id": tc.id if hasattr(tc, 'id') else tc.get("id", ""),
             "name": tc.function.name if hasattr(tc, 'function') else tc["function"]["name"],
             "arguments": tc.function.arguments if hasattr(tc, 'function') else tc["function"]["arguments"]
         } for tc in tool_calls] if args.backend == 'api' else tool_calls
+        # 按后端写回 assistant 消息：API 模式必须带上 tool_calls 字段，否则下一轮服务端无法关联工具结果
         messages.append({"role": "assistant", "content": content} if args.backend == 'local' else {"role": "assistant", "content": content, "tool_calls": [{"id": tc["id"], "type": "function", "function": {"name": tc["name"], "arguments": tc["arguments"]}} for tc in tool_calls]})
         for tc in tool_calls:
             name = tc["name"]
             arguments = tc["arguments"]
             print(f'📞 [Tool Calling]: {name} | args={arguments}')
+            # 本地模式传整个 dict（execute_tool 内部会取 name/arguments），API 模式传名字 + 参数字符串
             result = execute_tool(tc if args.backend == 'local' else name, arguments)
             print(f'✅ [Tool Called]: {json.dumps(result, ensure_ascii=False)}')
+            # 工具结果回灌；API 模式必须带 tool_call_id 才能对上具体调用
             messages.append({"role": "tool", "content": json.dumps(result, ensure_ascii=False)} if args.backend == 'local' else {"role": "tool", "content": json.dumps(result, ensure_ascii=False), "tool_call_id": tc["id"]})
 
 
@@ -222,15 +299,19 @@ def main():
     parser.add_argument('--stream', default=1, type=int, help="API模式下是否流式输出（0=否，1=是）")
     args = parser.parse_args()
 
+    # 按后端初始化：local 需要模型，api 只需要一个 client
     model = tokenizer = client = None
     if args.backend == 'local': model, tokenizer = init_model(args)
     else: client = OpenAI(api_key=args.api_key, base_url=args.api_base_url)
 
     input_mode = int(input('[0] 自动测试\n[1] 手动输入\n'))
 
+    # 自动模式：把内置用例的「工具名清单」换成「工具定义」；
+    # 手动模式：iter(callable, sentinel) 在读到空 prompt 时终止，工具清单固定给全量 TOOLS
     cases = [{"prompt": case["prompt"], "tools": get_tools(case["tools"]), "tool_names": case["tools"]} for case in TEST_CASES] if input_mode == 0 else iter(lambda: {"prompt": input('💬: '), "tools": TOOLS, "tool_names": [t["function"]["name"] for t in TOOLS]}, {"prompt": "", "tools": TOOLS, "tool_names": []})
     for case in cases:
         if not case["prompt"]: break
+        # 每个 case 重新播种：保证同一用例重复运行时可复现（也避免固定 seed 让结果过于单一）
         setup_seed(random.randint(0, 31415926))
         if input_mode == 0:
             print(f'📦 可用工具: {case["tool_names"]}\n')
@@ -241,3 +322,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
