@@ -10,11 +10,11 @@
   "python -m pytest hl_tests --ignore=hl_tests/holdout -q",
   "python hl_checks/lint_count.py"
  ],
- "at": "2027-01-01T23:31:00+08:00",
+ "at": "2027-01-02T01:26:00+08:00",
  "local_gate_runs": {
-  "total": 9,
+  "total": 10,
   "red": 1,
-  "last_at": "2027-01-01T22:53:06+08:00",
+  "last_at": "2027-01-02T01:23:59+08:00",
   "last_verdict": "PASS",
   "note": "本地手动跑出的统计，**不是** CI 拦截数据；gate_hits 只由阻断态门禁计数"
  },
