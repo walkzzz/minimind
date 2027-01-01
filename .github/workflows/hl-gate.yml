@@ -1,0 +1,40 @@
+name: hl-gate
+
+# 把 hl-loop 的评分器接进 CI：每次 push / PR 都跑一遍「数值不变量 + 静态债」门禁。
+# 注意：这里故意排除 hl_tests/holdout —— holdout 只在本地收尾时用一次，
+# 让它进 CI 会变成「被天天看过的评测集」，失去验真意义。
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install torch (CPU wheel)
+        # 必须走 pytorch 的 cpu 索引：PyPI 上的 torch 是 CUDA 巨包（~2GB 下载）
+        run: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+
+      - name: Install dev deps
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Invariants (hl_tests, holdout excluded)
+        run: python -m pytest hl_tests -q -p no:cacheprovider --ignore=hl_tests/holdout
+
+      - name: Static debt gate (ruff findings <= 93)
+        # 与 hl.config.json 里的 lint 判据同口径：只数真正的发现行，不含汇总行
+        run: |
+          n=$(python hl_checks/lint_count.py)
+          echo "ruff findings: $n (budget: 93)"
+          test "$n" -le 93

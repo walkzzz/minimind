@@ -1,0 +1,76 @@
+{
+  "checks": [
+    {
+      "id": "compile",
+      "cmd": "python -m compileall -q model dataset trainer scripts hl_tests eval_llm.py",
+      "weight": 3,
+      "timeout": 180
+    },
+    {
+      "id": "model_invariants",
+      "cmd": "python -m pytest hl_tests/test_model_invariants.py -q -p no:cacheprovider",
+      "weight": 4,
+      "timeout": 900
+    },
+    {
+      "id": "math_sandbox",
+      "cmd": "python -m pytest hl_tests/test_math_sandbox.py -q -p no:cacheprovider",
+      "weight": 2,
+      "timeout": 300
+    },
+    {
+      "id": "logits_keep",
+      "cmd": "python -m pytest hl_tests/test_logits_keep.py -q -p no:cacheprovider",
+      "weight": 2,
+      "timeout": 300
+    },
+    {
+      "id": "cache_labels",
+      "cmd": "python -m pytest hl_tests/test_cache_labels.py -q -p no:cacheprovider",
+      "weight": 2,
+      "timeout": 300
+    },
+    {
+      "id": "rep_cap",
+      "cmd": "python -m pytest hl_tests/test_rep_cap.py -q -p no:cacheprovider",
+      "weight": 2,
+      "timeout": 180
+    },
+    {
+      "id": "pretrain_labels",
+      "cmd": "python -m pytest hl_tests/test_pretrain_labels.py -q -p no:cacheprovider",
+      "weight": 2,
+      "timeout": 300
+    },
+    {
+      "id": "sft_supervision",
+      "cmd": "python -m pytest hl_tests/test_sft_supervision.py -q -p no:cacheprovider",
+      "weight": 2,
+      "timeout": 300
+    },
+    {
+      "id": "toolcall_parse",
+      "cmd": "python -m pytest hl_tests/test_toolcall_parse.py -q -p no:cacheprovider",
+      "weight": 2,
+      "timeout": 300
+    },
+    {
+      "id": "lint",
+      "cmd": "python hl_checks/lint_count.py",
+      "weight": 0,
+      "penalty": 1,
+      "timeout": 200,
+      "judge": { "kind": "stdout_int", "op": "<=", "value": 93 }
+    }
+  ],
+  "holdout": {
+    "checks": [
+      { "id": "h_strict", "cmd": "python -m pytest hl_tests/holdout -q -p no:cacheprovider", "weight": 5, "timeout": 900 }
+    ]
+  },
+  "snapshot": {
+    "ignore": [".git", "_build", ".hl", "node_modules", "__pycache__", ".venv", "target",
+               "minimind-3", "minimind-3-moe", "images", ".archify", ".idea", ".pytest_cache"]
+  },
+  "budget": { "max_rounds": 6, "max_minutes": 90, "stop_after_stale": 2 }
+}

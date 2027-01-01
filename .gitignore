@@ -4,3 +4,12 @@ __pycache__/
 out
 website/
 docs-minimind/
+
+# hl-loop 运行状态（分数、快照、台账）：属于本地产物，不入库
+.hl/
+.pytest_cache/
+.ruff_cache/
+
+# IDE / archify 架构图草稿与构建产物：中间品，不入库
+.idea/
+.archify/

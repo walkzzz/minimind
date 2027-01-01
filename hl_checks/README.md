@@ -1,0 +1,68 @@
+# hl-loop 评分器：契约、判据与本地/CI 用法
+
+这套东西的作用：把「这个仓库改得更好还是更坏」变成**机器可判的分数**，
+而不是靠手感。核心规则只有一条 —— **分数上升才保留改动，不上升就回滚**。
+
+## 目录
+
+```
+hl.config.json          评分器契约（checks / holdout / snapshot.ignore / budget）
+hl_tests/               主评分器（秒级、CPU、小配置）
+hl_tests/holdout/       验真集：全程不参与调参，只在收尾跑一次
+hl_checks/lint_count.py 静态债计数器（把 ruff 发现条数打成单个整数）
+hl_checks/run_gate.ps1  Windows 一键门禁
+requirements-dev.txt    门禁依赖（torch 需单独从 cpu 索引装）
+.hl/                    运行状态：score.json / state.json / ledger.jsonl / best 快照 / NOTES.md
+```
+
+## 判据清单（权重一旦定下不许随轮次改）
+
+| id | 权重 | 判据 |
+|---|---|---|
+| compile | 3 | `compileall` 全仓通过 |
+| model_invariants | 4 | 18 条形状/因果性/KV 缓存/LoRA/MoE/RoPE/RMSNorm 不变量 |
+| math_sandbox | 2 | `safe_math_eval` 对 13 类病态输入必须抛 `ValueError` |
+| logits_keep | 2 | `logits_to_keep` 截尾 logits 与 `labels` 必须共存且损失落在尾部窗口 |
+| cache_labels | 2 | `labels` 与 KV 缓存/单 token 输入同用时必须报错，不能静默 nan |
+| rep_cap | 2 | `rep_penalty` 的 `cap` 只作上限，未触顶时与 `cap` 无关 |
+| pretrain_labels | 2 | `PretrainDataset` 按**位置**掩码填充，不误伤 unk（本 tokenizer 里 unk==pad==0） |
+| sft_supervision | 2 | 真实 tokenizer 下 SFT/DPO 监督区间精确等于 assistant 回复 |
+| toolcall_parse | 2 | `<tool_call>` 的 `arguments` 不得被双重编码 |
+| lint | 0（失败罚 1） | ruff 发现数 ≤ 93 |
+
+分数 = Σ(通过的权重) − Σ(失败的罚分)。满分 21。
+
+## 本地跑
+
+```powershell
+# 一键门禁（不跑 holdout）
+powershell -File hl_checks/run_gate.ps1
+
+# 或者手工
+python -m pytest hl_tests -q -p no:cacheprovider --ignore=hl_tests/holdout
+python hl_checks/lint_count.py      # 应 ≤ 93
+```
+
+要跑完整 hl-loop 迭代（打分 / 快照 / 回滚 / 验真），需要 skill 自带脚本：
+
+```powershell
+$sk = "$env:USERPROFILE\...\user_skills\hl-loop\scripts"
+python "$sk\hl_eval.py"   --root .
+python "$sk\hl_round.py"  --root . snapshot
+python "$sk\hl_round.py"  --root . check --apply
+python "$sk\hl_round.py"  --root . holdout
+```
+
+## CI
+
+`.github/workflows/hl-gate.yml`：push / PR 时跑「不变量 + 静态债」两道门，
+**故意排除 `hl_tests/holdout`** —— 它只在本地收尾时用一次，进 CI 就变成被天天看过的评测集。
+
+## 加一条新 check 的三条硬要求
+
+1. **必须机器可判**：命令退出码，或 stdout 里能解析的数字。不许用 LLM 打分。
+2. **必须秒～分钟级**：一个 check 超过 10 分钟，放 holdout 或人工档。
+3. **必须可证伪**：写之前先用探针确认「当前的代码真的会红」。加一条永远绿的 check 只是自欺。
+
+改 `hl.config.json` 或测试文件等于改评分器：hl-loop 会因配置哈希变化拒绝继续，
+需要显式 `--allow-config-change`，并在 `.hl/NOTES.md` 写清「为什么改、新判据从哪来、分数是否可比」。

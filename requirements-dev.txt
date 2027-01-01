@@ -1,0 +1,15 @@
+# 开发期依赖（只给 hl_tests / hl_checks 门禁用；训练本身只要根目录的 requirements.txt）
+#
+# torch 不写在这里：PyPI 上的 torch==2.6.0 是 CUDA 巨包（下载 ~2GB），
+# CPU 版请单独装：
+#     pip install --index-url https://download.pytorch.org/whl/cpu torch==2.6.0
+#
+# huggingface-hub 必须钉在 <1.0：transformers 4.57.6 硬性要求，而 datasets 5.x 会把它顶到 2.x，
+# 一升级 transformers 就 import 失败。改这里之前先跑一遍 `python -m pytest hl_tests -q`。
+transformers==4.57.6
+huggingface-hub==0.36.2
+datasets==4.0.0
+openai==3.77.0
+pytest==9.2.0
+ruff==0.17.8
+numpy
