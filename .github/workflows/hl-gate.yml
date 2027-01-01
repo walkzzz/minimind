@@ -34,7 +34,13 @@ jobs:
 
       - name: Static debt gate (ruff findings <= 93)
         # 与 hl.config.json 里的 lint 判据同口径：只数真正的发现行，不含汇总行
+        # 超出预算时把逐条发现打出来——红要能一眼看出红在哪，否则只能本地猜
         run: |
           n=$(python hl_checks/lint_count.py)
           echo "ruff findings: $n (budget: 93)"
-          test "$n" -le 93
+          test "$n" -le 93 || {
+            echo "::group::ruff findings detail"
+            python -m ruff check . --output-format concise || true
+            echo "::endgroup::"
+            exit 1
+          }
