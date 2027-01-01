@@ -59,6 +59,21 @@
     "f": 0.0
    },
    "source": "hl_checks/make_observation.py"
+  },
+  {
+   "at": "2027-01-01T11:39:52+08:00",
+   "H": 0.1794,
+   "band": "watch",
+   "values": {
+    "p": 1.0,
+    "c": 0.1945,
+    "d": 1.2356,
+    "e": 0.0,
+    "tau": 0.0373,
+    "tfb": 0.7927,
+    "f": 0.0
+   },
+   "source": "hl_checks/make_observation.py"
   }
  ]
 }
