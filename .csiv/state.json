@@ -20,10 +20,10 @@
  },
  "ci": {
   "repo": "walkzzz/minimind",
-  "total": 11,
+  "total": 12,
   "red": 2,
-  "green": 9,
-  "last_green": 53172813447,
-  "note": "记录到 head 333a664 为止：2 红都是 EXE002 跨平台差异（拦住了真问题），其后全绿。仓库未设 branch protection，阻断靠 CI 变红。"
+  "green": 10,
+  "last_green": 53174299424,
+  "note": "记录到 head 82490fc 为止：2 红都是 EXE002 跨平台差异（拦住了真问题），其后全绿。仓库未设 branch protection，阻断靠 CI 变红。"
  }
 }
