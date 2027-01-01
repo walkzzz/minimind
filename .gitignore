@@ -24,3 +24,4 @@ docs-minimind/
 !.csiv/state.json
 !.csiv/issues.json
 !.csiv/复盘报告.md
+!.csiv/ci_runs.jsonl

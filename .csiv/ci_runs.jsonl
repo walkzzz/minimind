@@ -1,0 +1,3 @@
+{"run_id": 53143440821, "at": "2027-01-01T13:13:24Z", "head": "79faee1", "conclusion": "failure", "red_step": "static_debt", "detail": "CI 报 95 > 93；本机 93。原因是 EXE002 只在 Linux 侧可见", "url": "https://github.com/walkzzz/minimind/actions/runs/53143440821"}
+{"run_id": 53143761180, "at": "2027-01-01T13:16:13Z", "head": "f5a1101", "conclusion": "failure", "red_step": "static_debt", "detail": "同一条原因的复现，并借这次把逐条 ruff 发现打进了日志", "url": "https://github.com/walkzzz/minimind/actions/runs/53143761180"}
+{"run_id": 53144137984, "at": "2027-01-01T13:19:43Z", "head": "e8afa0c", "conclusion": "success", "red_step": "", "detail": "去掉 100755 后转绿：78 条不变量 + 静态债 93/93 全过", "url": "https://github.com/walkzzz/minimind/actions/runs/53144137984"}
