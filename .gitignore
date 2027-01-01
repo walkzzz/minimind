@@ -22,3 +22,5 @@ docs-minimind/
 !.csiv/observation.json
 !.csiv/layers.json
 !.csiv/state.json
+!.csiv/issues.json
+!.csiv/复盘报告.md
