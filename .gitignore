@@ -21,3 +21,4 @@ docs-minimind/
 !.csiv/metrics.json
 !.csiv/observation.json
 !.csiv/layers.json
+!.csiv/state.json

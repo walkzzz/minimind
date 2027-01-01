@@ -1,0 +1,14 @@
+{
+ "gate_mode": "alarm",
+ "gate_hits": {
+  "blocked": 0,
+  "alarmed": 0
+ },
+ "note": "强度按实情记为 alarm（告警态）：run_gate.ps1 会以非零退出码判红，但它只在提交前由人手动跑，不在提交路径上自动强制；.github/workflows/hl-gate.yml 从未真正执行过（仓库未 push，没有远端运行记录）。此前这里写的是 block，被 csiv 的定律 4 判「强度超成熟度、必被绕过」——复盘后确认那是不实的高报，改成 alarm。要上 block，先让 CI 真跑起来、并攒够拦截统计。",
+ "gate_commands": [
+  "powershell -NoProfile -File hl_checks/run_gate.ps1",
+  "python -m pytest hl_tests --ignore=hl_tests/holdout -q",
+  "python hl_checks/lint_count.py"
+ ],
+ "at": "2027-01-01T11:05:00+08:00"
+}
