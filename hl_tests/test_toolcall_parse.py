@@ -50,5 +50,14 @@ def test_missing_arguments_default_to_empty_object():
 
 def test_multiple_calls_get_stable_ids():
     calls = parse_tool_call_from_text(MULTI)
+    assert len(calls) == 2, f"两段 tool_call 应解析成 2 条，实际 {len(calls)} 条"
     assert [c["id"] for c in calls] == ["call_0", "call_1"]
+    assert [c["function"]["name"] for c in calls] == ["get_current_weather", "get_current_time"]
+
+
+def test_unknown_tool_reports_error_not_raises():
+    """未知工具名要落成 {"error": ...} 回灌给模型，不能抛异常把整轮评测中断。"""
+    out = execute_tool({"name": "no_such_tool", "arguments": "{}"})
+    assert "error" in out, f"未知工具应回错误对象，实际 {out}"
+    assert "no_such_tool" in out["error"], "错误信息里要带上工具名，否则模型无从纠错"
 

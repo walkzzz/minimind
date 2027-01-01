@@ -63,6 +63,16 @@ def test_padding_is_masked_by_position(sample):
     n = real_len()
     assert int((labels[n:] == -100).all()) == 1, "右填充段必须全部为 -100"
     assert int((ids[n:] == StubTokenizer.pad_token_id).all()) == 1
+    assert int(ids.shape[-1]) == MAX_LEN, f"样本应按 max_length 补齐到 {MAX_LEN}，实际 {int(ids.shape[-1])}"
+    assert int(labels[-1].item()) == -100, "最末位是纯填充，必须被掩掉"
+
+
+def test_unk_chars_share_pad_id_so_position_matters(sample):
+    """前提校验：样本里确实存在 id == pad 的真实字符（emoji）。若这条不成立，后面的泄漏用例就是空转。"""
+    ids, _ = sample
+    n = real_len()
+    assert int((ids[:n] == StubTokenizer.pad_token_id).sum()) >= 1, "样本里没有与 pad 同值的真实字符，按值掩码的陷阱未被覆盖"
+
 
 
 def test_real_tokens_are_supervised(sample):

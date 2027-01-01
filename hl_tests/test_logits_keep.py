@@ -34,6 +34,7 @@ def test_logits_to_keep_matches_full_tail():
     ids = make_ids()
     full = model(ids).logits
     tail = model(ids, logits_to_keep=4).logits
+    assert full.shape == (2, SEQ, VOCAB), f"全量前馈形状变了：{tuple(full.shape)}"
     assert tail.shape == (2, 4, VOCAB)
     assert torch.allclose(tail, full[:, -4:], atol=1e-6), "logits_to_keep 截出来的尾部与全量前馈不一致"
 
@@ -52,3 +53,5 @@ def test_logits_to_keep_with_labels_computes_tail_loss():
         ignore_index=-100,
     )
     assert torch.allclose(out.loss, expect, atol=1e-6), "logits_to_keep + labels 的损失不是尾部窗口的交叉熵"
+    # 损失必须是标量：逐样本向量会让后面的 .backward() 或日志聚合直接出错
+    assert out.loss.dim() == 0, f"loss 形状应为标量，实际 {tuple(out.loss.shape)}"

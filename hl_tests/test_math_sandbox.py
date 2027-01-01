@@ -32,7 +32,15 @@ def test_correct_math():
     assert abs(safe_math_eval("pi") - 3.141592653589793) < 1e-12
 
 
+def test_result_type_is_number_not_bool():
+    """整数表达式要回 int：bool 是 int 的子类，一旦收敛成 True/False 参与后续比较就会出现「1 == True」这类假通过。"""
+    assert isinstance(safe_math_eval("2^10"), int)
+    assert not isinstance(safe_math_eval("1+2"), bool)
+
+
 @pytest.mark.parametrize("expr", PATHOLOGICAL)
 def test_rejects_with_valueerror(expr):
-    with pytest.raises(ValueError):
+    # 异常消息必须带内容：调用方要把 str(e) 回灌给模型做自我纠错，空消息等于没有线索
+    with pytest.raises(ValueError) as excinfo:
         safe_math_eval(expr)
+    assert str(excinfo.value).strip(), f"{expr!r} 被拒了但没给出任何诊断信息"

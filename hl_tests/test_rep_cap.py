@@ -30,3 +30,13 @@ def test_saturates_at_cap():
     """真顶到上限时等于 cap，且高重复不低于低重复。"""
     assert rep_penalty(HEAVY, cap=0.5) == 0.5
     assert rep_penalty(HEAVY, cap=5.0) > rep_penalty(MILD, cap=5.0)
+
+
+def test_low_cap_clips_instead_of_scaling():
+    """低到会触顶的 cap（0.1）必须给出 0.1 本身，而不是「重复率 × cap」这种被放缩过的小数。"""
+    assert rep_penalty(MILD, cap=0.1) == 0.1
+
+
+def test_unclipped_value_is_two_times_ratio():
+    """高到不会触顶的 cap（5.0）下，值只由重复率决定：HEAVY 的 3-gram 重复率 7/8 → 1.75。"""
+    assert abs(rep_penalty(HEAVY, cap=5.0) - 2 * (7 / 8)) < 1e-9
