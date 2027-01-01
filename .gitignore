@@ -13,3 +13,6 @@ docs-minimind/
 # IDE / archify 架构图草稿与构建产物：中间品，不入库
 .idea/
 .archify/
+
+# csiv-runtime 状态（账本、分层实测数据）：本地产物，不入库
+.csiv/

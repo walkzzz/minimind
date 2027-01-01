@@ -66,3 +66,22 @@ python "$sk\hl_round.py"  --root . holdout
 
 改 `hl.config.json` 或测试文件等于改评分器：hl-loop 会因配置哈希变化拒绝继续，
 需要显式 `--allow-config-change`，并在 `.hl/NOTES.md` 写清「为什么改、新判据从哪来、分数是否可比」。
+
+## 与 csiv-runtime 的对接（测试分层体检）
+
+hl-loop 管「改得更好还是更坏」，管不了「测试形状对不对」。后者交给 csiv-runtime 的
+`structure.assess`——它只吃一份实测分层数据，不猜：
+
+```powershell
+python hl_checks/make_layers.py                                  # 实测 → .csiv/layers.json
+python -m csiv_runtime ask "测试分层怎么样" --project .           # 判决 + 账本哈希
+```
+
+`make_layers.py` 的口径写死可复算：count 取 `pytest --collect-only` 的行数，
+minutes 是实跑墙钟，asserts 用 `ast` 数测试文件里的 `assert` 语句。
+本仓库没有 api / e2e 层，就如实写 0，不拿单元用例去凑另外两层。
+
+**注意**：发布前门禁（`ask "这个仓库能不能发"`）需要七维观测 `{p,c,d,e,tau,tfb,f}`，
+本仓库没有缺陷台账、没有 flaky 统计，这些量**不可测**——按运行时的口径记「没看」，
+不记「没问题」。要过闸得先攒这些数据，不是补一个 JSON 了事。
+
