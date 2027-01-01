@@ -33,6 +33,22 @@ TOL = {"cases": 0, "asserts": 0, "density": 5e-4, "c": 5e-5, "d": 5e-4, "H": 5e-
        "tfb": 5e-4, "static_debt": 0}
 # 说明：`ci_runs` 故意不进这份契约——CI 运行记录是在**推送之后**才追加的，
 # 任何时刻「文档写的次数」都会比现实少一次。这种数没法诚实地钉死，只写在正文里做背景。
+# 逐行锚定：标签所在的那一行必须含有当前真值（光「文档里出现过」不算数，见 main() 的注释）
+ROW_ANCHORS = [
+    # 允许「语句覆盖率 c」「`c` 覆盖率」两种写法：两处表格的标签本来就不一样
+    (r"\|\s*[^|]{0,6}覆盖率[^|]{0,8}\|", "覆盖率"),
+    (r"\|\s*[^|]{0,6}断言密度[^|]{0,8}\|", "断言密度"),
+    (r"\|\s*[^|]{0,6}健康度[^|]{0,8}\|", "健康度"),
+    (r"\|\s*[^|]{0,6}反馈时长[^|]{0,8}\|", "反馈时长"),
+    (r"\|\s*[^|]{0,6}不变量用例[^|]{0,8}\|", "用例数"),
+]
+ROW_VALUES = {
+    "覆盖率": lambda r: f"{r['c'] * 100:.2f}%",
+    "断言密度": lambda r: f"{r['density']:.3f}",
+    "健康度": lambda r: f"{r['H']:.4f}",
+    "反馈时长": lambda r: f"{r['tfb']:.3f}",
+    "用例数": lambda r: str(r["cases"]),
+}
 
 
 def truth() -> dict:
@@ -109,6 +125,22 @@ def main() -> int:
                               (f"{real['H']:.4f}", "健康度 H")):
             if needle not in text:
                 bad.append(f"{rel} 正文里找不到 {label} 的当前真值 {needle}")
+
+        # 3) 再紧一层：光「文档里某处出现过这个数」不够——**那一行本身**必须是对的。
+        #    起因是一次真实事故：准出表的覆盖率行还停在 41.32%，而正文别处（复盘引用）写着 46.88%，
+        #    于是「出现过」的检查全绿，表里的旧数安静存活。所以按行锚定，谁过期就点谁的名。
+        rows_hit = 0
+        for label_re, kind in ROW_ANCHORS:
+            want = ROW_VALUES[kind](real)
+            hits = [ln for ln in text.splitlines() if re.search(label_re, ln)]
+            if not hits:
+                continue
+            rows_hit += 1
+            for ln in hits:
+                if want not in ln:
+                    bad.append(f"{rel} 的「{kind}」那一行没有当前真值 {want}：{ln.strip()[:60]}…")
+        if rows_hit < 3:
+            bad.append(f"{rel} 里只找到 {rows_hit} 个可锚定的指标行（至少要 3 个），无法逐行核对")
 
     for item in missing:
         print(f"[doc_numbers] 缺件：{item}", file=sys.stderr)

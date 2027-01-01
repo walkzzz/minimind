@@ -224,6 +224,36 @@
     "f": 0.0
    },
    "source": "hl_checks/make_observation.py"
+  },
+  {
+   "at": "2027-01-02T01:31:21+08:00",
+   "H": 0.2499,
+   "band": "healthy",
+   "values": {
+    "p": 1.0,
+    "c": 0.4873,
+    "d": 1.4415,
+    "e": 0.0,
+    "tau": 0.047,
+    "tfb": 0.3393,
+    "f": 0.0
+   },
+   "source": "hl_checks/make_observation.py"
+  },
+  {
+   "at": "2027-01-02T01:35:18+08:00",
+   "H": 0.25,
+   "band": "healthy",
+   "values": {
+    "p": 1.0,
+    "c": 0.4876,
+    "d": 1.4415,
+    "e": 0.0,
+    "tau": 0.047,
+    "tfb": 0.2475,
+    "f": 0.0
+   },
+   "source": "hl_checks/make_observation.py"
   }
  ]
 }

@@ -129,3 +129,26 @@ def test_no_python_file_carries_exec_bit():
     offenders = [line.split("\t", 1)[1].strip() for line in out.splitlines()
                  if line.startswith("100755") and line.rstrip().endswith(".py")]
     assert not offenders, f"这些 .py 在 git 里带可执行位，Linux 上会多出 EXE002：{offenders}"
+
+def test_doc_numbers_checker_anchors_each_metric_row():
+    """「文档数字」检查除了「出现过」，还必须**逐行锚定**——这条钉住锚定机制本身。
+
+    起因是一次真实事故：准出表的覆盖率行停在旧值，而正文别处（复盘引用）写着新值，
+    「出现过」的检查全绿，表里的旧数安静存活了一轮。锚定就是为此加的：
+    标签所在的那一行必须含当前真值。删掉锚定、或让它匹配不到任何行，这条会红。
+    """
+    import importlib
+    m = importlib.import_module("hl_checks.check_doc_numbers")
+    assert len(m.ROW_ANCHORS) >= 4, f"锚定项太少（{len(m.ROW_ANCHORS)}），表格里的数没人逐行核对"
+    assert {kind for _, kind in m.ROW_ANCHORS} == set(m.ROW_VALUES), \
+        "锚定标签与取值函数不对应，锚上了也拿不到真值"
+    samples = {
+        "覆盖率": ["| 语句覆盖率 c | ≥ 60% | 48.73% |", "| `c` 覆盖率 | coverage run | 0.4873（**48.73%**） |"],
+        "断言密度": ["| 断言密度 | ≥ 1.0 条/用例 | 2.244（276 assert / 123 用例） |"],
+        "健康度": ["| 健康度 H | ≥ 0.10 | 0.2499（healthy） |"],
+        "反馈时长": ["| 反馈时长 tfb | ≤ 15 分钟 | 0.339 分钟 |"],
+        "用例数": ["| 不变量用例 | 123 条全绿 | 123 passed |"],
+    }
+    for label_re, kind in m.ROW_ANCHORS:
+        for line in samples[kind]:
+            assert re.search(label_re, line), f"{kind} 的锚定正则匹配不到这一行：{line}"
