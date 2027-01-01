@@ -99,3 +99,20 @@ def test_step_declaration_is_complete(step):
     if step["expect"] == "stdout_int":
         assert isinstance(step.get("value"), int), f"{step['id']} 的 stdout_int 判据必须给整数阈值"
     assert step.get("timeout", 0) > 0
+
+
+def test_no_python_file_carries_exec_bit():
+    """跨平台一致性：没有任何被跟踪的 .py 带可执行位。
+
+    这是第一次真实 CI 运行暴露出来的：本机静态债 93、CI 报 95，差的两条都是
+    `EXE002 The file is executable but no shebang is present`——Windows 的工作区不保留可执行位，
+    所以本机永远看不到这两条；Linux runner 会把 git 里的 100755 还原出来，于是当场变红。
+    门禁要在两个平台给出同一个数，就必须把这类「只有一边看得见」的差异钉死。
+    """
+    import subprocess
+
+    out = subprocess.run(["git", "ls-files", "-s"], cwd=ROOT, check=False,
+                         capture_output=True, text=True, timeout=60).stdout
+    offenders = [line.split("\t", 1)[1].strip() for line in out.splitlines()
+                 if line.startswith("100755") and line.rstrip().endswith(".py")]
+    assert not offenders, f"这些 .py 在 git 里带可执行位，Linux 上会多出 EXE002：{offenders}"
