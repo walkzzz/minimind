@@ -77,8 +77,21 @@ def coverage_ratio() -> tuple[float | None, dict]:
             stmts, covered = tot.get("num_statements"), tot.get("covered_lines")
             if not stmts:
                 return None, {"why": "没有可执行行统计", "totals": tot}
+            # 补充口径：只算「库代码」（model/ 与 dataset/），不含 train_*.py 这类 CLI 入口脚本。
+            # 这不是主口径，只为把「脚本 main 没跑」与「库没测到」两件事分开看。
+            lib_stmts = lib_cov = 0
+            for name, item in (doc.get("files") or {}).items():
+                key = name.replace("\\", "/")
+                if key.startswith(("model/", "dataset/")):
+                    s = item.get("summary", {})
+                    lib_stmts += s.get("num_statements", 0)
+                    lib_cov += s.get("covered_lines", 0)
+            lib = round(lib_cov / lib_stmts, 4) if lib_stmts else None
             return round(covered / stmts, 4), {"statements": stmts, "covered": covered,
-                                                "percent": tot.get("percent_covered_display")}
+                                               "percent": tot.get("percent_covered_display"),
+                                               "lib_scope": {"statements": lib_stmts,
+                                                             "covered": lib_cov, "c": lib,
+                                                             "note": "只算 model/ 与 dataset/，不含 trainer/scripts 的入口脚本"}}
         except FileNotFoundError:
             return None, {"why": "未安装 coverage"}
 

@@ -1,18 +1,18 @@
 {
  "unit": {
   "count": 56,
-  "minutes": 0.19,
+  "minutes": 0.44,
   "asserts": 72
  },
  "api": {
-  "count": 0,
-  "minutes": 0,
-  "asserts": 0
+  "count": 5,
+  "minutes": 0.37,
+  "asserts": 15
  },
  "e2e": {
   "count": 0,
   "minutes": 0,
   "asserts": 0
  },
- "note": "本仓库无 API/E2E 测试；unit = hl_tests（不含 holdout）。数字由 hl_checks/make_layers.py 实测，可复算。"
+ "note": "unit = hl_tests 顶层（单件契约）；api = hl_tests/integration（拼装契约）；e2e 如实为 0（本仓库没有起服务/跑完整训练脚本的用例）。数字由 hl_checks/make_layers.py 实测，可复算。"
 }
