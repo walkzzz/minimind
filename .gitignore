@@ -14,5 +14,10 @@ docs-minimind/
 .idea/
 .archify/
 
-# csiv-runtime 状态（账本、分层实测数据）：本地产物，不入库
-.csiv/
+# csiv-runtime 状态：账本（每次运行都变）与临时产物不入库；
+# 证据类文件（缺陷台账、度量样本、七维观测、分层实测）必须入库，否则结论无从复核
+.csiv/*
+!.csiv/issues.jsonl
+!.csiv/metrics.json
+!.csiv/observation.json
+!.csiv/layers.json

@@ -1,0 +1,18 @@
+{
+ "unit": {
+  "count": 56,
+  "minutes": 0.19,
+  "asserts": 72
+ },
+ "api": {
+  "count": 0,
+  "minutes": 0,
+  "asserts": 0
+ },
+ "e2e": {
+  "count": 0,
+  "minutes": 0,
+  "asserts": 0
+ },
+ "note": "本仓库无 API/E2E 测试；unit = hl_tests（不含 holdout）。数字由 hl_checks/make_layers.py 实测，可复算。"
+}

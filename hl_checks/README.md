@@ -81,7 +81,37 @@ python -m csiv_runtime ask "测试分层怎么样" --project .           # 判�
 minutes 是实跑墙钟，asserts 用 `ast` 数测试文件里的 `assert` 语句。
 本仓库没有 api / e2e 层，就如实写 0，不拿单元用例去凑另外两层。
 
-**注意**：发布前门禁（`ask "这个仓库能不能发"`）需要七维观测 `{p,c,d,e,tau,tfb,f}`，
-本仓库没有缺陷台账、没有 flaky 统计，这些量**不可测**——按运行时的口径记「没看」，
-不记「没问题」。要过闸得先攒这些数据，不是补一个 JSON 了事。
+**注意**：发布前门禁（`ask "这个仓库能不能发"`）需要七维观测 `{p,c,d,e,tau,tfb,f}`。
+这七个数不能手填，用脚本实测：
+
+```powershell
+python hl_checks/make_observation.py            # 三个命令跑一遍，落 .csiv/observation.json，并把样本追加进 .csiv/metrics.json
+python -m csiv_runtime ask "这个仓库能不能发" --project . --risk internal
+python -m csiv_runtime ask "逃逸率怎么样" --project .        # 读 .csiv/issues.jsonl
+```
+
+口径（脚本里写死，可复算，不靠估）：
+
+| 维度 | 取数方式 | 当前实测 |
+|---|---|---|
+| `p` 通过率 | junit xml 里 passed ÷ 收集数 | 1.0 |
+| `c` 覆盖率 | `coverage run` 的 covered ÷ statements（source = model/dataset/trainer/scripts） | 0.16 |
+| `d` 缺陷密度 | 台账条目 ÷ 被测源码千行（非空非注释行） | 1.24 /kloc |
+| `e` 逃逸率 | post-release ÷ 已标阶段（未标的不进分母） | 0.0（从未发布，见下） |
+| `tau` 修复时长 | 每条 fixed_at − found_at 的小时均值 | 0.037 h |
+| `tfb` 反馈时长 | 门禁用例实跑墙钟（分钟） | 0.22 min |
+| `f` flaky 率 | 连跑两遍结果不一致的用例 ÷ 总数 | 0.0 |
+
+`.csiv/issues.jsonl` 是缺陷台账，一行一条：`id / title / module / check / severity / impact /
+found_phase(pre-release|post-release) / found_at / fixed_at / repro / evidence`。
+`found_phase` 决定 `e` 的分母，`found_at`/`fixed_at` 决定 `tau`——**这三样是唯一不能事后补造的字段**，
+所以新缺陷发现当天就要写进去，别等复盘时凭记忆填。
+
+**两个必须说明的读数**：
+
+- `e = 0` 是**定义性**结果，不是质量结论：本项目从未发布，没有任何 post-release 发现。
+  一旦发布，第一批线上缺陷会立刻把它拉起来；在那之前它不提供信息量。
+- `c = 0.16` 是**真的低**：hl_tests 钉的是不变量（形状、异常、掩码、编码），不是全量分支覆盖。
+  健康度算子给的处置是「补变更分支的断言，而不是刷全量历史覆盖率」——这条别读反。
+
 
