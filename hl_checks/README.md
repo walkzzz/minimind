@@ -11,6 +11,7 @@ hl_tests/                   主评分器（秒级、CPU、小配置）+ integrat
 hl_tests/holdout/           验真集：全程不参与调参，只在收尾跑一次
 hl_checks/lint_count.py     静态债计数器（把 ruff 发现条数打成单个整数）
 hl_checks/check_doc_numbers.py 文档数字门禁（文档写死的数必须等于 .csiv 里记录的度量）
+hl_checks/check_script_isomorphism.py 训练入口脚本同构对账（三份拷贝的公共骨架不许只改一份）
 hl_checks/dual_assets.py    资产仓库：把契约用例当资产，draft → trial → formal 三态 + 准入 +
                             回滚；账本在 .dual/assets.json（入库），快照本地产物
 .dual/assets.json           资产账：每个契约用例的领域、状态、连续绿次数、版本快照
@@ -91,8 +92,10 @@ python "$sk\hl_round.py"  --root . holdout
 
 ## CI
 
-`.github/workflows/hl-gate.yml`：push / PR 时跑「不变量 + 静态债」两道门，
+`.github/workflows/hl-gate.yml`：push / PR 时按 `gate_steps.json` 跑**五道门**（不变量 / 静态债 / 文档数字 / 资产账面 / 训练脚本同构），
 **故意排除 `hl_tests/holdout`** —— 它只在本地收尾时用一次，进 CI 就变成被天天看过的评测集。
+
+这条 md 里没有「三道门」的说法了——步数以 `gate_steps.json` 为准，加一步就必须三处同时接上。
 
 门禁有三处表达，靠 `hl_checks/gate_steps.json` 做单一事实源：`run_gate.ps1`（本地手动）、
 `hl-gate.yml`（CI）、`run_gate_steps.py`（留痕）。`hl_tests/test_gate_parity.py` 钉住三件事：
@@ -134,13 +137,13 @@ unit = `hl_tests` 顶层（单件契约）、api = `hl_tests/integration`（拼�
 <!-- doc-numbers
 # 机器可读块：由 hl_checks/check_doc_numbers.py 比对 .csiv 里已记录的度量。
 # 这一份 DI 文档的正文数字（覆盖率/密度/H）也必须与真值一致，否则「块对、表错」照样红。
-cases: 182
-asserts: 422
-density: 2.319
-c: 0.5956
+cases: 207
+asserts: 433
+density: 2.0918
+c: 0.5959
 d: 1.4415
 H: 0.2768
-tfb: 0.4445
+tfb: 0.6266
 static_debt: 93
 -->
 
@@ -158,13 +161,13 @@ python -m csiv_runtime ask "逃逸率怎么样" --project .        # 读 .csiv/i
 | 维度 | 取数方式 | 当前实测 |
 |---|---|---|
 | `p` 通过率 | junit xml 里 passed ÷ 收集数 | 1.0 |
-| `c` 覆盖率 | `coverage run` 的 covered ÷ statements（source = model/dataset/trainer/scripts） | 0.5956（**59.56%**） |
-| 断言密度 | Σ assert ÷ 用例数（`make_layers.py` 用 `ast` 数） | 2.319（422 / 182） |
+| `c` 覆盖率 | `coverage run` 的 covered ÷ statements（source = model/dataset/trainer/scripts） | 0.5959（**59.59%**） |
+| 断言密度 | Σ assert ÷ 用例数（`make_layers.py` 用 `ast` 数） | 2.092（433 / 207） |
 | `d` 缺陷密度 | 台账条目 ÷ 被测源码千行（非空非注释行） | 1.44 /kloc |
 | `e` 逃逸率 | post-release ÷ 已标阶段（未标的不进分母） | 0.0（从未发布，见下） |
 | `H` 健康度 | 七个维度按 `csiv_runtime` 的权重合成（不另设阈值） | 0.2768（healthy） |
 | `tau` 修复时长 | 每条 fixed_at − found_at 的小时均值 | 0.047 h |
-| `tfb` 反馈时长 | 门禁用例实跑墙钟（分钟） | 0.445 min（随机器冷热在 0.2~0.8 间波动，别当趋势读） |
+| `tfb` 反馈时长 | 门禁用例实跑墙钟（分钟） | 0.627 min（随机器冷热在 0.2~0.8 间波动，别当趋势读） |
 | `f` flaky 率 | 连跑两遍结果不一致的用例 ÷ 总数 | 0.0 |
 
 `.csiv/issues.jsonl` 是缺陷台账，一行一条：`id / title / module / check / severity / impact /
@@ -176,7 +179,7 @@ found_phase(pre-release|post-release) / found_at / fixed_at / repro / evidence`�
 
 - `e = 0` 是**定义性**结果，不是质量结论：本项目从未发布，没有任何 post-release 发现。
   一旦发布，第一批线上缺陷会立刻把它拉起来；在那之前它不提供信息量。
-- `c = 0.3871` 是**真的低**（准出口径要求 60%）：hl_tests 钉的是不变量（形状、异常、掩码、编码），不是全量分支覆盖。
+- `c = 0.5959` 是**真的低**（准出口径要求 60%）：hl_tests 钉的是不变量（形状、异常、掩码、编码），不是全量分支覆盖。
   健康度算子给的处置是「补变更分支的断言，而不是刷全量历史覆盖率」——这条别读反。
   低的那部分集中在还没被盖住的入口脚本（ppo/agent/tokenizer 等）与 4 个 `scripts/*`。
 

@@ -30,6 +30,13 @@
       "cmd": "python hl_checks/dual_assets.py check",
       "expect": "exit_code",
       "timeout": 300
+    },
+    {
+      "id": "script_isomorphism",
+      "title": "训练入口脚本同构对账（三份拷贝的公共骨架不许只改一份）",
+      "cmd": "python hl_checks/check_script_isomorphism.py",
+      "expect": "exit_code",
+      "timeout": 300
     }
   ]
 }

@@ -1,8 +1,8 @@
 {
  "unit": {
-  "count": 115,
-  "minutes": 0.47,
-  "asserts": 209
+  "count": 140,
+  "minutes": 0.46,
+  "asserts": 220
  },
  "api": {
   "count": 67,

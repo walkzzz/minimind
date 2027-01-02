@@ -883,6 +883,65 @@
           "snapshot": ".dual\\snapshots\\hl_tests__integration__test_pretrain_sft_entry_contract__v1.json"
         }
       ]
+    },
+    "hl_tests__test_script_isomorphism": {
+      "path": "hl_tests/test_script_isomorphism.py",
+      "domain": "gate",
+      "kind": "domain-skill",
+      "state": "formal",
+      "cases": 4,
+      "runs": [
+        {
+          "at": "2027-01-02T20:48:22+08:00",
+          "exit": 0,
+          "passed": 23,
+          "total": 23,
+          "seconds": 1.47
+        },
+        {
+          "at": "2027-01-02T20:48:24+08:00",
+          "exit": 0,
+          "passed": 23,
+          "total": 23,
+          "seconds": 1.13
+        },
+        {
+          "at": "2027-01-02T20:48:25+08:00",
+          "exit": 0,
+          "passed": 23,
+          "total": 23,
+          "seconds": 1.44
+        },
+        {
+          "at": "2027-01-02T20:48:30+08:00",
+          "exit": 0,
+          "passed": 23,
+          "total": 23,
+          "seconds": 1.42
+        },
+        {
+          "at": "2027-01-02T20:48:35+08:00",
+          "exit": 0,
+          "passed": 23,
+          "total": 23,
+          "seconds": 1.19
+        },
+        {
+          "at": "2027-01-02T20:48:37+08:00",
+          "exit": 0,
+          "passed": 23,
+          "total": 23,
+          "seconds": 1.45
+        }
+      ],
+      "admitted_at": "2027-01-02T20:48:37+08:00",
+      "versions": [
+        {
+          "version": "v1",
+          "at": "2027-01-02T20:48:37+08:00",
+          "snapshot": ".dual\\snapshots\\hl_tests__test_script_isomorphism__v1.json"
+        }
+      ]
     }
   }
 }
