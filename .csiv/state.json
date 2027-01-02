@@ -20,10 +20,10 @@
   },
   "ci": {
     "repo": "walkzzz/minimind",
-    "total": 15,
+    "total": 16,
     "red": 2,
-    "green": 13,
-    "last_green": "53256180073",
-    "note": "记录到 head 01654c2 为止：2 红都是 EXE002 跨平台差异（拦住了真问题），其后全绿。门禁 4 步；资产账 21 个领域资产（formal 19）+ 1 条元资产 formal（gate/sft/data 三域）。仓库未设 branch protection，阻断靠 CI 变红；本条 chore 自身会再触发一次 CI，不追记。"
+    "green": 14,
+    "last_green": "53259796961",
+    "note": "记录到 head 41bd5cd 为止：2 红都是 EXE002 跨平台差异（拦住了真问题），其后全绿。门禁 4 步；资产账 22 个领域资产（formal 20）+ 1 条元资产 formal（gate/sft/data 三域）。仓库未设 branch protection，阻断靠 CI 变红；本条 chore 自身会再触发一次 CI，不追记。"
   }
 }
