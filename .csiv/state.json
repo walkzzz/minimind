@@ -1,29 +1,29 @@
 {
- "gate_mode": "block",
- "gate_hits": {
-  "blocked": 2,
-  "alarmed": 0
- },
- "note": "门禁强度由 alarm 改为 block：CI 已真跑 3 次，其中 2 次红都拦住了真实问题（第一次红拦下 96>93 的自伤，第二次红拦下 EXE002 跨平台差异），第 3 次绿。诚实边界：仓库未设 branch protection，所以「阻断」靠 CI 变红而非强制禁推；真正强制需要开保护规则。",
- "gate_commands": [
-  "powershell -NoProfile -File hl_checks/run_gate.ps1",
-  "python -m pytest hl_tests --ignore=hl_tests/holdout -q",
-  "python hl_checks/lint_count.py"
- ],
- "at": "2027-01-02T02:10:00+08:00",
- "local_gate_runs": {
-  "total": 15,
-  "red": 1,
-  "last_at": "2027-01-02T10:55:44+08:00",
-  "last_verdict": "PASS",
-  "note": "本地手动跑出的统计，**不是** CI 拦截数据；gate_hits 只由阻断态门禁计数"
- },
- "ci": {
-  "repo": "walkzzz/minimind",
-  "total": 14,
-  "red": 2,
-  "green": 12,
-  "last_green": "53238723411",
-  "note": "记录到 head 214fdb7 为止：2 红都是 EXE002 跨平台差异（拦住了真问题），其后全绿。门禁 4 步；资产账 20 个领域资产（formal 18）+ 1 条元资产 formal。仓库未设 branch protection，阻断靠 CI 变红；本条 chore 自身会再触发一次 CI，不追记。"
- }
+  "gate_mode": "block",
+  "gate_hits": {
+    "blocked": 2,
+    "alarmed": 0
+  },
+  "note": "门禁强度由 alarm 改为 block：CI 已真跑 3 次，其中 2 次红都拦住了真实问题（第一次红拦下 96>93 的自伤，第二次红拦下 EXE002 跨平台差异），第 3 次绿。诚实边界：仓库未设 branch protection，所以「阻断」靠 CI 变红而非强制禁推；真正强制需要开保护规则。",
+  "gate_commands": [
+    "powershell -NoProfile -File hl_checks/run_gate.ps1",
+    "python -m pytest hl_tests --ignore=hl_tests/holdout -q",
+    "python hl_checks/lint_count.py"
+  ],
+  "at": "2027-01-02T02:10:00+08:00",
+  "local_gate_runs": {
+    "total": 15,
+    "red": 1,
+    "last_at": "2027-01-02T10:55:44+08:00",
+    "last_verdict": "PASS",
+    "note": "本地手动跑出的统计，**不是** CI 拦截数据；gate_hits 只由阻断态门禁计数"
+  },
+  "ci": {
+    "repo": "walkzzz/minimind",
+    "total": 15,
+    "red": 2,
+    "green": 13,
+    "last_green": "53256180073",
+    "note": "记录到 head 01654c2 为止：2 红都是 EXE002 跨平台差异（拦住了真问题），其后全绿。门禁 4 步；资产账 21 个领域资产（formal 19）+ 1 条元资产 formal（gate/sft/data 三域）。仓库未设 branch protection，阻断靠 CI 变红；本条 chore 自身会再触发一次 CI，不追记。"
+  }
 }
