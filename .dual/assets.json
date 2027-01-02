@@ -769,6 +769,44 @@
           "snapshot": ".dual\\snapshots\\hl_tests__test_trainer_utils_contract__v1.json"
         }
       ]
+    },
+    "hl_tests__test_lm_dataset_contract": {
+      "path": "hl_tests/test_lm_dataset_contract.py",
+      "domain": "data",
+      "kind": "domain-workflow",
+      "state": "formal",
+      "cases": 11,
+      "runs": [
+        {
+          "at": "2027-01-02T13:41:15+08:00",
+          "exit": 0,
+          "passed": 13,
+          "total": 13,
+          "seconds": 16.24
+        },
+        {
+          "at": "2027-01-02T13:41:32+08:00",
+          "exit": 0,
+          "passed": 13,
+          "total": 13,
+          "seconds": 17.37
+        },
+        {
+          "at": "2027-01-02T13:41:48+08:00",
+          "exit": 0,
+          "passed": 13,
+          "total": 13,
+          "seconds": 15.75
+        }
+      ],
+      "admitted_at": "2027-01-02T13:41:52+08:00",
+      "versions": [
+        {
+          "version": "v1",
+          "at": "2027-01-02T13:41:52+08:00",
+          "snapshot": ".dual\\snapshots\\hl_tests__test_lm_dataset_contract__v1.json"
+        }
+      ]
     }
   }
 }

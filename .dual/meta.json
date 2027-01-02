@@ -13,6 +13,10 @@
         "sft": {
           "evidence": "hl_tests/test_trainer_utils_contract.py：对 trainer_utils 做 11 次变异（warmup 差一步、退火缺 0.1 底、按样本跳、len 不夹 0、直接覆盖、漏共享专家、卡数换算写反、Logger 不看主进程、cudnn 不关、奖励不裁剪、只认 wandb.id）各红 1~2 条",
           "at": "2027-01-02T10:51:18+08:00"
+        },
+        "data": {
+          "evidence": "dataset/lm_dataset.py 新增 13 条契约，逐个变异 10 次（M1 RLAIF 不丢最后一条 / M2 thinking_ratio 死掉 / M3 AgentRL 不丢示范回复 / M4 不解析 tools 字符串 / M5 gt 转字符串 / M6 SFT 不还原 tool_calls / M7 已有 system 再补一条 / M8 显式 flag 被忽略 / M9 DPO __len__ 写错 / M10 无工具给空列表），10/10 全部变红，漏网 0",
+          "at": "2027-01-02T13:41:52+08:00"
         }
       },
       "admitted_at": "2027-01-02T10:51:18+08:00"
