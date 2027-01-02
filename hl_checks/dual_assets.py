@@ -63,6 +63,7 @@ DOMAIN_MAP = {
     "test_train_epoch_contract.py": ("sft", "domain-workflow"),
     "test_train_lora_dpo_contract.py": ("sft", "domain-workflow"),
     "test_train_lora_entry_contract.py": ("sft", "domain-workflow"),
+    "test_pretrain_sft_entry_contract.py": ("sft", "domain-workflow"),
     "test_train_distillation_contract.py": ("sft", "domain-workflow"),
     "test_train_grpo_contract.py": ("rl", "domain-workflow"),
     "test_train_agent_contract.py": ("rl", "domain-workflow"),

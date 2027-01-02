@@ -845,6 +845,44 @@
           "snapshot": ".dual\\snapshots\\hl_tests__integration__test_train_lora_entry_contract__v1.json"
         }
       ]
+    },
+    "hl_tests__integration__test_pretrain_sft_entry_contract": {
+      "path": "hl_tests/integration/test_pretrain_sft_entry_contract.py",
+      "domain": "sft",
+      "kind": "domain-workflow",
+      "state": "formal",
+      "cases": 4,
+      "runs": [
+        {
+          "at": "2027-01-02T16:49:38+08:00",
+          "exit": 0,
+          "passed": 7,
+          "total": 7,
+          "seconds": 16.84
+        },
+        {
+          "at": "2027-01-02T16:49:54+08:00",
+          "exit": 0,
+          "passed": 7,
+          "total": 7,
+          "seconds": 16.55
+        },
+        {
+          "at": "2027-01-02T16:50:11+08:00",
+          "exit": 0,
+          "passed": 7,
+          "total": 7,
+          "seconds": 16.47
+        }
+      ],
+      "admitted_at": "2027-01-02T16:50:11+08:00",
+      "versions": [
+        {
+          "version": "v1",
+          "at": "2027-01-02T16:50:11+08:00",
+          "snapshot": ".dual\\snapshots\\hl_tests__integration__test_pretrain_sft_entry_contract__v1.json"
+        }
+      ]
     }
   }
 }
