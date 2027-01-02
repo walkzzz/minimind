@@ -942,6 +942,44 @@
           "snapshot": ".dual\\snapshots\\hl_tests__test_script_isomorphism__v1.json"
         }
       ]
+    },
+    "hl_tests__integration__test_chat_api_entry_contract": {
+      "path": "hl_tests/integration/test_chat_api_entry_contract.py",
+      "domain": "serve",
+      "kind": "domain-workflow",
+      "state": "formal",
+      "cases": 6,
+      "runs": [
+        {
+          "at": "2027-01-02T21:15:52+08:00",
+          "exit": 0,
+          "passed": 6,
+          "total": 6,
+          "seconds": 2.21
+        },
+        {
+          "at": "2027-01-02T21:15:54+08:00",
+          "exit": 0,
+          "passed": 6,
+          "total": 6,
+          "seconds": 1.89
+        },
+        {
+          "at": "2027-01-02T21:15:56+08:00",
+          "exit": 0,
+          "passed": 6,
+          "total": 6,
+          "seconds": 2.01
+        }
+      ],
+      "admitted_at": "2027-01-02T21:15:56+08:00",
+      "versions": [
+        {
+          "version": "v1",
+          "at": "2027-01-02T21:15:56+08:00",
+          "snapshot": ".dual\\snapshots\\hl_tests__integration__test_chat_api_entry_contract__v1.json"
+        }
+      ]
     }
   }
 }
