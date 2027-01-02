@@ -137,13 +137,13 @@ unit = `hl_tests` 顶层（单件契约）、api = `hl_tests/integration`（拼�
 <!-- doc-numbers
 # 机器可读块：由 hl_checks/check_doc_numbers.py 比对 .csiv 里已记录的度量。
 # 这一份 DI 文档的正文数字（覆盖率/密度/H）也必须与真值一致，否则「块对、表错」照样红。
-cases: 213
-asserts: 460
-density: 2.1596
-c: 0.6041
+cases: 221
+asserts: 489
+density: 2.2127
+c: 0.6259
 d: 1.4415
-H: 0.2789
-tfb: 0.5721
+H: 0.2843
+tfb: 0.5752
 static_debt: 93
 -->
 
@@ -161,13 +161,13 @@ python -m csiv_runtime ask "逃逸率怎么样" --project .        # 读 .csiv/i
 | 维度 | 取数方式 | 当前实测 |
 |---|---|---|
 | `p` 通过率 | junit xml 里 passed ÷ 收集数 | 1.0 |
-| `c` 覆盖率 | `coverage run` 的 covered ÷ statements（source = model/dataset/trainer/scripts） | 0.6041（**60.41%**） |
-| 断言密度 | Σ assert ÷ 用例数（`make_layers.py` 用 `ast` 数） | 2.160（460 / 213） |
+| `c` 覆盖率 | `coverage run` 的 covered ÷ statements（source = model/dataset/trainer/scripts） | 0.6259（**62.59%**） |
+| 断言密度 | Σ assert ÷ 用例数（`make_layers.py` 用 `ast` 数） | 2.213（489 / 221） |
 | `d` 缺陷密度 | 台账条目 ÷ 被测源码千行（非空非注释行） | 1.44 /kloc |
 | `e` 逃逸率 | post-release ÷ 已标阶段（未标的不进分母） | 0.0（从未发布，见下） |
-| `H` 健康度 | 七个维度按 `csiv_runtime` 的权重合成（不另设阈值） | 0.2789（healthy） |
+| `H` 健康度 | 七个维度按 `csiv_runtime` 的权重合成（不另设阈值） | 0.2843（healthy） |
 | `tau` 修复时长 | 每条 fixed_at − found_at 的小时均值 | 0.047 h |
-| `tfb` 反馈时长 | 门禁用例实跑墙钟（分钟） | 0.572 min（随机器冷热在 0.2~0.8 间波动，别当趋势读） |
+| `tfb` 反馈时长 | 门禁用例实跑墙钟（分钟） | 0.575 min（随机器冷热在 0.2~0.8 间波动，别当趋势读） |
 | `f` flaky 率 | 连跑两遍结果不一致的用例 ÷ 总数 | 0.0 |
 
 `.csiv/issues.jsonl` 是缺陷台账，一行一条：`id / title / module / check / severity / impact /
@@ -179,8 +179,8 @@ found_phase(pre-release|post-release) / found_at / fixed_at / repro / evidence`�
 
 - `e = 0` 是**定义性**结果，不是质量结论：本项目从未发布，没有任何 post-release 发现。
   一旦发布，第一批线上缺陷会立刻把它拉起来；在那之前它不提供信息量。
-- `c = 0.6041` 刚过 60% 的准入线（不是质量结论）（准出口径要求 60%）：hl_tests 钉的是不变量（形状、异常、掩码、编码），不是全量分支覆盖。
+- `c = 0.6259` 已过 60% 准入线（仍不是质量结论）（准出口径要求 60%）：hl_tests 钉的是不变量（形状、异常、掩码、编码），不是全量分支覆盖。
   健康度算子给的处置是「补变更分支的断言，而不是刷全量历史覆盖率」——这条别读反。
-  低的那部分集中在还没被盖住的入口脚本（ppo/agent/tokenizer 等）与 4 个 `scripts/*`。
+  低的那部分集中在还没被盖住的入口脚本（ppo/agent/tokenizer 等）与 `scripts/{serve_openai_api,web_demo}`。
 
 
