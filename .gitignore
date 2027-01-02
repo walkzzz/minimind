@@ -34,3 +34,4 @@ docs-minimind/
 # 快照与临时探针仓库是本地产物，不入库。
 .dual/*
 !.dual/assets.json
+!.dual/meta.json

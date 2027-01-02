@@ -39,6 +39,9 @@ def snapshots_dir(root: Path) -> Path:
     """快照目录必须跟着传入的 root 走——否则把 root 指向临时仓库时，快照会写进真仓库。"""
     return root / ".dual/snapshots"
 ADMIT_RUNS = 3        # 准入：尾部连续 3 次全绿
+# 元资产（外层循环）：只认四种类型，且必须在 ≥2 个**有正式资产**的领域里被验证过。
+META_KINDS = ("meta-skill", "meta-workflow", "meta-strategy", "meta-prompt")
+META_MIN_DOMAINS = 2
 ADMIT_CASES = 3       # 准入：用例数下限（场景太少不算「验证过」）
 CONTRACT_DIRS = ("hl_tests", "hl_tests/integration")
 SKIP_FILES = {"__init__.py"}
@@ -65,6 +68,7 @@ DOMAIN_MAP = {
     "test_train_ppo_contract.py": ("rl", "domain-workflow"),
     "test_rollout_engine_contract.py": ("rl", "domain-workflow"),
     "test_train_tokenizer_contract.py": ("data", "domain-workflow"),
+    "test_trainer_utils_contract.py": ("sft", "domain-skill"),
 }
 
 
@@ -255,6 +259,90 @@ def rollback(aid: str, root: Path = ROOT, registry: Path = REGISTRY) -> dict:
     return {"asset": aid, "restored_state": restored["state"], "runs": len(restored["runs"])}
 
 
+def meta_path_for(registry: Path) -> Path:
+    """元资产账与领域资产账放同一个目录，注入 registry 时元账也跟着走。"""
+    return registry.with_name("meta.json")
+
+
+def meta_load(path: Path) -> dict:
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    return {"version": 1, "meta": {}}
+
+
+def meta_save(path: Path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def meta_add(mid: str, title: str, kind: str, domain: str, evidence: str, path: Path) -> dict:
+    """登记一条元资产，并把「在某领域验证过」的证据挂上去（同一条可挂多个领域）。"""
+    if kind not in META_KINDS:
+        raise SystemExit(f"[meta] 类型只允许 {META_KINDS}，收到 {kind!r}")
+    if not evidence.strip():
+        raise SystemExit("[meta] 证据不能为空：没证据的「验证过」等于没验证")
+    data = meta_load(path)
+    item = data["meta"].setdefault(mid, {"title": title, "kind": kind, "state": "draft",
+                                         "verified_domains": {}, "admitted_at": None})
+    item["title"], item["kind"] = title, kind
+    item["verified_domains"][domain] = {"evidence": evidence.strip(), "at": now()}
+    meta_save(path, data)
+    return item
+
+
+def meta_ready(item: dict, assets: dict) -> tuple:
+    """元资产准入：≥2 个不同领域验证，且**每个领域都得有正式域资产**——不许拿空领域充数。"""
+    domains = sorted(item.get("verified_domains", {}))
+    formal_domains = {a["domain"] for a in assets.values() if a["state"] == "formal"}
+    if len(domains) < META_MIN_DOMAINS:
+        return False, f"只在 {len(domains)} 个领域验证过，元资产要 ≥{META_MIN_DOMAINS} 个"
+    empty = [d for d in domains if d not in formal_domains]
+    if empty:
+        return False, f"这些领域还没有任何正式域资产，不能算「验证过」：{empty}"
+    for d in domains:
+        if not item["verified_domains"][d].get("evidence"):
+            return False, f"{d} 领域的验证没有留下证据"
+    return True, f"{len(domains)} 个领域（{', '.join(domains)}）都有正式资产且留了证据"
+
+
+def meta_admit(path: Path, registry: Path) -> dict:
+    """元资产转正的唯一入口。"""
+    data, assets = meta_load(path), load(registry)["assets"]
+    promoted, kept = [], {}
+    for mid, item in data["meta"].items():
+        if item["state"] == "formal":
+            continue
+        ok, why = meta_ready(item, assets)
+        if ok:
+            item["state"] = "formal"
+            item["admitted_at"] = now()
+            promoted.append(mid)
+        else:
+            kept[mid] = why
+    meta_save(path, data)
+    return {"promoted": promoted, "kept": kept}
+
+
+def meta_check(assets: dict, path: Path) -> list:
+    """元资产账的机械校验：formal 必须仍然满足准入，领域必须真的存在。"""
+    bad, data = [], meta_load(path)
+    for mid, item in sorted(data.get("meta", {}).items()):
+        if item.get("kind") not in META_KINDS:
+            bad.append(f"元资产 {mid} 的类型不认识：{item.get('kind')}")
+        if item.get("state") == "formal":
+            ok, why = meta_ready(item, assets)
+            if not ok:
+                bad.append(f"元资产 {mid} 标着 formal，但准入不成立：{why}")
+            if not item.get("admitted_at"):
+                bad.append(f"元资产 {mid} 标着 formal 却没有 admitted_at")
+        elif item.get("state") not in ("draft", "trial"):
+            bad.append(f"元资产 {mid} 的状态不是三态之一：{item.get('state')}")
+        for d in item.get("verified_domains", {}):
+            if not any(a["domain"] == d for a in assets.values()):
+                bad.append(f"元资产 {mid} 声称在 {d} 领域验证过，但领域资产账里没有这个领域")
+    return bad
+
+
 def check(root: Path = ROOT, registry: Path = REGISTRY) -> list:
     """账面一致性。门禁第 4 步用它：毫秒级，不跑任何用例。返回问题列表（空 = 通过）。"""
     bad = []
@@ -290,6 +378,7 @@ def check(root: Path = ROOT, registry: Path = REGISTRY) -> list:
             bad.append(f"{aid} 的状态不是三态之一：{asset['state']}")
         elif asset.get("admitted_at"):
             bad.append(f"{aid} 还没转正却写着 admitted_at")
+    bad += meta_check(assets, meta_path_for(registry))
     return bad
 
 
@@ -307,10 +396,16 @@ def render_list(data: dict) -> str:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="双循环资产仓库（契约用例 = 资产）")
-    ap.add_argument("cmd", choices=["scan", "eval", "admit", "list", "detail", "rollback", "check"])
+    ap.add_argument("cmd", choices=["scan", "eval", "admit", "list", "detail", "rollback", "check",
+                                    "meta-list", "meta-add", "meta-admit"])
     ap.add_argument("target", nargs="?", help="资产 id（detail / rollback 用）")
     ap.add_argument("--all", action="store_true", help="eval 时跑全部资产")
     ap.add_argument("--registry", default=str(REGISTRY))
+    ap.add_argument("--id", dest="mid", help="meta-add 的元资产 id")
+    ap.add_argument("--title", help="meta-add 的标题")
+    ap.add_argument("--kind", help="meta-add 的类型：" + "/".join(META_KINDS))
+    ap.add_argument("--domain", help="meta-add 的验证领域")
+    ap.add_argument("--evidence", help="meta-add 的验证证据")
     args = ap.parse_args(argv)
     reg = Path(args.registry)
 
@@ -354,6 +449,26 @@ def main(argv=None) -> int:
         r = rollback(args.target or "", registry=reg)
         print(f"[rollback] {r['asset']} → state={r['restored_state']}，runs={r['runs']}")
         return 0
+    if args.cmd == "meta-list":
+        data = meta_load(meta_path_for(reg))
+        if not data["meta"]:
+            print("[meta] 还没有元资产")
+        for mid, item in sorted(data["meta"].items()):
+            doms = ", ".join(sorted(item["verified_domains"]))
+            print(f"{mid:34} {item['kind']:14} {item['state']:7} 领域[{doms}]  {item['title']}")
+        return 0
+    if args.cmd == "meta-add":
+        item = meta_add(args.mid or "", args.title or "", args.kind or "",
+                        args.domain or "", args.evidence or "", meta_path_for(reg))
+        print(f"[meta] 登记 {args.mid}：{len(item['verified_domains'])} 个领域已验证")
+        return 0
+    if args.cmd == "meta-admit":
+        r = meta_admit(meta_path_for(reg), reg)
+        print(f"[meta] 转正 {len(r['promoted'])} 个：{r['promoted']}")
+        for mid, why in sorted(r["kept"].items()):
+            print(f"  留观 {mid}：{why}")
+        return 0
+
     problems = check(registry=reg)
     if problems:
         print("[check] 账面不一致：", file=sys.stderr)

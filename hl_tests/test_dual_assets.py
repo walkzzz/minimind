@@ -197,3 +197,48 @@ def test_rollback_restores_the_previous_snapshot(tmp_path, monkeypatch):
     r = D.rollback(aid, root=dir_path, registry=reg)
     assert r["restored_state"] == "trial", f"回滚后应是 trial，实际 {r['restored_state']}"
     assert r["runs"] == 3, f"回滚后 runs 应回到快照那 3 条，实际 {r['runs']}"
+
+# ---------------------------------------------------------------- 5. 元资产（外层循环）
+def _formal(domain, cases=4):
+    return {"path": f"hl_tests/{domain}_contract.py", "domain": domain, "kind": "domain-skill",
+            "state": "formal", "cases": cases, "runs": green(cases, 3),
+            "admitted_at": "2027-01-02T10:00:00+08:00", "versions": []}
+
+
+def test_meta_admission_requires_two_domains_and_each_must_have_formal_asset(tmp_path):
+    """元资产要 ≥2 个领域验证；而且「验证过」不许拿一个还没有正式资产的空领域来凑。"""
+    reg = write_reg(tmp_path, {"version": 1, "assets": {"sft__a": _formal("sft")}})
+    mp = reg.with_name("meta.json")
+
+    D.meta_add("m1", "某方法", "meta-skill", "sft", "证据 A", mp)
+    ok, why = D.meta_ready(D.meta_load(mp)["meta"]["m1"], D.load(reg)["assets"])
+    assert not ok and "只在 1 个领域" in why, f"单领域也判达标了：{why}"
+
+    D.meta_add("m1", "某方法", "meta-skill", "gate", "证据 B", mp)
+    ok, why = D.meta_ready(D.meta_load(mp)["meta"]["m1"], D.load(reg)["assets"])
+    assert not ok and "还没有任何正式域资产" in why, f"空领域被当成「验证过」：{why}"
+    assert D.meta_admit(mp, reg)["promoted"] == [], "门槛没挡住，照样转正了"
+
+    data = D.load(reg)
+    data["assets"]["gate__b"] = _formal("gate")
+    D.save(reg, data)
+    assert D.meta_admit(mp, reg)["promoted"] == ["m1"], "两个领域都有正式资产了还不转正？"
+    item = D.meta_load(mp)["meta"]["m1"]
+    assert item["state"] == "formal" and item["admitted_at"]
+
+
+def test_meta_check_flags_a_domain_that_has_no_domain_asset(tmp_path):
+    """账上写「在 blob 领域验证过」，但领域资产账里根本没有 blob —— 必须报出来。"""
+    reg = write_reg(tmp_path, {"version": 1, "assets": {}})
+    D.meta_add("m2", "某方法", "meta-skill", "blob", "证据", reg.with_name("meta.json"))
+    probs = D.check(root=tmp_path, registry=reg)
+    assert any("没有这个领域" in p for p in probs), f"空领域没被点名：{probs}"
+
+
+def test_meta_add_rejects_unknown_kind_and_empty_evidence(tmp_path):
+    """只有四种元资产类型，且证据不许空——「验证过」不能是一句话都没有。"""
+    mp = tmp_path / "meta.json"
+    with pytest.raises(SystemExit):
+        D.meta_add("x", "标题", "meta-magic", "sft", "证据", mp)
+    with pytest.raises(SystemExit):
+        D.meta_add("x", "标题", "meta-skill", "sft", "   ", mp)

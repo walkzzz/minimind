@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "meta": {
+    "meta-contract-must-be-provable-by-mutation": {
+      "title": "每条契约都必须能用一次「把实现改坏」的变异反证它真的会红",
+      "kind": "meta-skill",
+      "state": "formal",
+      "verified_domains": {
+        "gate": {
+          "evidence": "hl_tests/test_dual_assets.py：5 次变异（准入阈值 3→1、解析去逗号、check 不校验准入、跑红也升 trial、文档样本数改回 13）各红 1~2 条",
+          "at": "2027-01-02T10:51:18+08:00"
+        },
+        "sft": {
+          "evidence": "hl_tests/test_trainer_utils_contract.py：对 trainer_utils 做 11 次变异（warmup 差一步、退火缺 0.1 底、按样本跳、len 不夹 0、直接覆盖、漏共享专家、卡数换算写反、Logger 不看主进程、cudnn 不关、奖励不裁剪、只认 wandb.id）各红 1~2 条",
+          "at": "2027-01-02T10:51:18+08:00"
+        }
+      },
+      "admitted_at": "2027-01-02T10:51:18+08:00"
+    }
+  }
+}

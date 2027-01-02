@@ -14,6 +14,7 @@ hl_checks/check_doc_numbers.py 文档数字门禁（文档写死的数必须等�
 hl_checks/dual_assets.py    资产仓库：把契约用例当资产，draft → trial → formal 三态 + 准入 +
                             回滚；账本在 .dual/assets.json（入库），快照本地产物
 .dual/assets.json           资产账：每个契约用例的领域、状态、连续绿次数、版本快照
+.dual/meta.json             元资产账（外层循环）：类型、验证领域与证据、准入状态
 hl_checks/gate_steps.json   门禁步骤的单一事实源（本地 ps1 与 CI yml 都以它为准）
 hl_checks/run_gate.ps1      Windows 一键门禁
 hl_checks/run_gate_steps.py 按 gate_steps.json 跑门禁，并把每次运行写进 .csiv/gate_runs.jsonl
@@ -62,6 +63,16 @@ python hl_checks/dual_assets.py admit          # 尾部连续 3 次全绿 + 场�
 python hl_checks/dual_assets.py list           # 看账
 python hl_checks/dual_assets.py rollback <id>  # 回到上一版（默认动作）
 python hl_checks/dual_assets.py check          # 账面一致性，毫秒级，门禁第 4 步用它
+```
+
+元资产（外层循环：跨领域提炼出来的方法），准入比领域资产更严——**≥2 个不同领域**验证过，
+且每个领域必须已经有正式域资产（不许拿空领域凑数），证据不许为空：
+
+```powershell
+python hl_checks/dual_assets.py meta-add --id <id> --title "<标题>" --kind meta-skill \
+    --domain <领域> --evidence "<这次在哪个用例里被验证过>"
+python hl_checks/dual_assets.py meta-admit     # 达标 → formal
+python hl_checks/dual_assets.py meta-list
 ```
 
 三态的含义很硬：`draft` 跑绿一次只进 `trial`（**不许说「已验证」**），`formal` 才是本仓库的资产。
@@ -123,13 +134,13 @@ unit = `hl_tests` 顶层（单件契约）、api = `hl_tests/integration`（拼�
 <!-- doc-numbers
 # 机器可读块：由 hl_checks/check_doc_numbers.py 比对 .csiv 里已记录的度量。
 # 这一份 DI 文档的正文数字（覆盖率/密度/H）也必须与真值一致，否则「块对、表错」照样红。
-cases: 133
-asserts: 306
-density: 2.301
-c: 0.4873
+cases: 158
+asserts: 362
+density: 2.291
+c: 0.5133
 d: 1.4415
-H: 0.2499
-tfb: 0.2949
+H: 0.2564
+tfb: 0.3175
 static_debt: 93
 -->
 
@@ -147,13 +158,13 @@ python -m csiv_runtime ask "逃逸率怎么样" --project .        # 读 .csiv/i
 | 维度 | 取数方式 | 当前实测 |
 |---|---|---|
 | `p` 通过率 | junit xml 里 passed ÷ 收集数 | 1.0 |
-| `c` 覆盖率 | `coverage run` 的 covered ÷ statements（source = model/dataset/trainer/scripts） | 0.4873（**48.73%**） |
-| 断言密度 | Σ assert ÷ 用例数（`make_layers.py` 用 `ast` 数） | 2.301（306 / 133） |
+| `c` 覆盖率 | `coverage run` 的 covered ÷ statements（source = model/dataset/trainer/scripts） | 0.5133（**51.33%**） |
+| 断言密度 | Σ assert ÷ 用例数（`make_layers.py` 用 `ast` 数） | 2.291（362 / 158） |
 | `d` 缺陷密度 | 台账条目 ÷ 被测源码千行（非空非注释行） | 1.44 /kloc |
 | `e` 逃逸率 | post-release ÷ 已标阶段（未标的不进分母） | 0.0（从未发布，见下） |
-| `H` 健康度 | 七个维度按 `csiv_runtime` 的权重合成（不另设阈值） | 0.2499（healthy） |
+| `H` 健康度 | 七个维度按 `csiv_runtime` 的权重合成（不另设阈值） | 0.2564（healthy） |
 | `tau` 修复时长 | 每条 fixed_at − found_at 的小时均值 | 0.047 h |
-| `tfb` 反馈时长 | 门禁用例实跑墙钟（分钟） | 0.295 min（随机器冷热在 0.2~0.8 间波动，别当趋势读） |
+| `tfb` 反馈时长 | 门禁用例实跑墙钟（分钟） | 0.318 min（随机器冷热在 0.2~0.8 间波动，别当趋势读） |
 | `f` flaky 率 | 连跑两遍结果不一致的用例 ÷ 总数 | 0.0 |
 
 `.csiv/issues.jsonl` 是缺陷台账，一行一条：`id / title / module / check / severity / impact /
