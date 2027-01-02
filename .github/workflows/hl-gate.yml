@@ -45,6 +45,10 @@ jobs:
             exit 1
           }
 
+      - name: Asset registry gate (契约用例的三态与准入账面对得上磁盘)
+        # 毫秒级：只读 .dual/assets.json 与磁盘上的契约文件，不跑任何用例
+        run: python hl_checks/dual_assets.py check
+
       - name: Doc numbers gate (文档写死的数字 == 已记录度量)
         # 只比对「文档 vs .csiv/*.json」，不重新测量：毫秒级，能每提交都跑
         run: python hl_checks/check_doc_numbers.py

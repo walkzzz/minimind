@@ -11,6 +11,9 @@ hl_tests/                   主评分器（秒级、CPU、小配置）+ integrat
 hl_tests/holdout/           验真集：全程不参与调参，只在收尾跑一次
 hl_checks/lint_count.py     静态债计数器（把 ruff 发现条数打成单个整数）
 hl_checks/check_doc_numbers.py 文档数字门禁（文档写死的数必须等于 .csiv 里记录的度量）
+hl_checks/dual_assets.py    资产仓库：把契约用例当资产，draft → trial → formal 三态 + 准入 +
+                            回滚；账本在 .dual/assets.json（入库），快照本地产物
+.dual/assets.json           资产账：每个契约用例的领域、状态、连续绿次数、版本快照
 hl_checks/gate_steps.json   门禁步骤的单一事实源（本地 ps1 与 CI yml 都以它为准）
 hl_checks/run_gate.ps1      Windows 一键门禁
 hl_checks/run_gate_steps.py 按 gate_steps.json 跑门禁，并把每次运行写进 .csiv/gate_runs.jsonl
@@ -46,6 +49,24 @@ powershell -File hl_checks/run_gate.ps1
 python -m pytest hl_tests -q -p no:cacheprovider --ignore=hl_tests/holdout
 python hl_checks/lint_count.py      # 应 ≤ 93
 ```
+
+### 资产仓库（双循环口径：契约用例 = 资产）
+
+用例和「谁在保护哪个模块」之间要有一本账，否则「这条契约还算不算有效资产」只能靠人记。
+`hl_checks/dual_assets.py` 就是这本账，判据**只有 pytest 退出码**：
+
+```powershell
+python hl_checks/dual_assets.py scan           # 扫磁盘 → 新契约登记为 draft（未登记领域的文件直接拒绝）
+python hl_checks/dual_assets.py eval --all     # 跑一遍，记一次 run（红就是红，绿就是绿）
+python hl_checks/dual_assets.py admit          # 尾部连续 3 次全绿 + 场景数 ≥3 → formal（转正前打快照）
+python hl_checks/dual_assets.py list           # 看账
+python hl_checks/dual_assets.py rollback <id>  # 回到上一版（默认动作）
+python hl_checks/dual_assets.py check          # 账面一致性，毫秒级，门禁第 4 步用它
+```
+
+三态的含义很硬：`draft` 跑绿一次只进 `trial`（**不许说「已验证」**），`formal` 才是本仓库的资产。
+`check` 会抓「手把 state 改成 formal 但记录不够」「exit 与 passed/total 不自洽」
+「账上有磁盘上没有（或反过来）」「用例数过期」四类手改。
 
 要跑完整 hl-loop 迭代（打分 / 快照 / 回滚 / 验真），需要 skill 自带脚本：
 
@@ -102,13 +123,13 @@ unit = `hl_tests` 顶层（单件契约）、api = `hl_tests/integration`（拼�
 <!-- doc-numbers
 # 机器可读块：由 hl_checks/check_doc_numbers.py 比对 .csiv 里已记录的度量。
 # 这一份 DI 文档的正文数字（覆盖率/密度/H）也必须与真值一致，否则「块对、表错」照样红。
-cases: 124
-asserts: 279
-density: 2.25
-c: 0.4876
+cases: 133
+asserts: 306
+density: 2.301
+c: 0.4873
 d: 1.4415
-H: 0.25
-tfb: 0.2475
+H: 0.2499
+tfb: 0.2949
 static_debt: 93
 -->
 
@@ -126,13 +147,13 @@ python -m csiv_runtime ask "逃逸率怎么样" --project .        # 读 .csiv/i
 | 维度 | 取数方式 | 当前实测 |
 |---|---|---|
 | `p` 通过率 | junit xml 里 passed ÷ 收集数 | 1.0 |
-| `c` 覆盖率 | `coverage run` 的 covered ÷ statements（source = model/dataset/trainer/scripts） | 0.4876（**48.76%**） |
-| 断言密度 | Σ assert ÷ 用例数（`make_layers.py` 用 `ast` 数） | 2.250（279 / 124） |
+| `c` 覆盖率 | `coverage run` 的 covered ÷ statements（source = model/dataset/trainer/scripts） | 0.4873（**48.73%**） |
+| 断言密度 | Σ assert ÷ 用例数（`make_layers.py` 用 `ast` 数） | 2.301（306 / 133） |
 | `d` 缺陷密度 | 台账条目 ÷ 被测源码千行（非空非注释行） | 1.44 /kloc |
 | `e` 逃逸率 | post-release ÷ 已标阶段（未标的不进分母） | 0.0（从未发布，见下） |
-| `H` 健康度 | 七个维度按 `csiv_runtime` 的权重合成（不另设阈值） | 0.2500（healthy） |
+| `H` 健康度 | 七个维度按 `csiv_runtime` 的权重合成（不另设阈值） | 0.2499（healthy） |
 | `tau` 修复时长 | 每条 fixed_at − found_at 的小时均值 | 0.047 h |
-| `tfb` 反馈时长 | 门禁用例实跑墙钟（分钟） | 0.247 min（随机器冷热在 0.2~0.8 间波动，别当趋势读） |
+| `tfb` 反馈时长 | 门禁用例实跑墙钟（分钟） | 0.295 min（随机器冷热在 0.2~0.8 间波动，别当趋势读） |
 | `f` flaky 率 | 连跑两遍结果不一致的用例 ÷ 总数 | 0.0 |
 
 `.csiv/issues.jsonl` 是缺陷台账，一行一条：`id / title / module / check / severity / impact /

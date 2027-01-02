@@ -254,6 +254,21 @@
     "f": 0.0
    },
    "source": "hl_checks/make_observation.py"
+  },
+  {
+   "at": "2027-01-02T10:36:38+08:00",
+   "H": 0.2499,
+   "band": "healthy",
+   "values": {
+    "p": 1.0,
+    "c": 0.4873,
+    "d": 1.4415,
+    "e": 0.0,
+    "tau": 0.047,
+    "tfb": 0.2949,
+    "f": 0.0
+   },
+   "source": "hl_checks/make_observation.py"
   }
  ]
 }

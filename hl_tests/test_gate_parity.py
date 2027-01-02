@@ -148,6 +148,7 @@ def test_doc_numbers_checker_anchors_each_metric_row():
         "健康度": ["| 健康度 H | ≥ 0.10 | 0.2499（healthy） |"],
         "反馈时长": ["| 反馈时长 tfb | ≤ 15 分钟 | 0.339 分钟 |"],
         "用例数": ["| 不变量用例 | 123 条全绿 | 123 passed |"],
+        "H 样本数": ["- L2（`metrics.json` 18 个 H 样本）、L3（gate_mode=block）"],
     }
     for label_re, kind in m.ROW_ANCHORS:
         for line in samples[kind]:

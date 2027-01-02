@@ -41,6 +41,9 @@ ROW_ANCHORS = [
     (r"\|\s*[^|]{0,6}健康度[^|]{0,8}\|", "健康度"),
     (r"\|\s*[^|]{0,6}反馈时长[^|]{0,8}\|", "反馈时长"),
     (r"\|\s*[^|]{0,6}不变量用例[^|]{0,8}\|", "用例数"),
+    # 样本数不在表格里而在一句正文里：本轮真实踩到的洞——成熟度那句写「13 个 H 样本」，
+    # 实际已经 18 个，五种表格锚定全部匹配不到它，门禁全绿放过了这句过期数。
+    (r"L2（`metrics\.json`\s*\d+\s*个 H 样本）", "H 样本数"),
 ]
 ROW_VALUES = {
     "覆盖率": lambda r: f"{r['c'] * 100:.2f}%",
@@ -48,6 +51,7 @@ ROW_VALUES = {
     "健康度": lambda r: f"{r['H']:.4f}",
     "反馈时长": lambda r: f"{r['tfb']:.3f}",
     "用例数": lambda r: str(r["cases"]),
+    "H 样本数": lambda r: str(r["H 样本数"]),
 }
 
 
@@ -64,7 +68,8 @@ def truth() -> dict:
             "c": round(obs["c"], 4), "d": round(obs["d"], 4),
             # H 只落在 metrics.json 的最新一个样本里（observation 是七维原始输入，不算 H）
             "H": round(hist[-1]["H"], 4),
-            "tfb": round(obs["tfb"], 4), "static_debt": debt}
+            "tfb": round(obs["tfb"], 4), "static_debt": debt,
+            "H 样本数": len(hist)}
 
 
 def parse_block(text: str) -> dict:

@@ -23,6 +23,13 @@
       "cmd": "python hl_checks/check_doc_numbers.py",
       "expect": "exit_code",
       "timeout": 300
+    },
+    {
+      "id": "asset_registry",
+      "title": "资产账面（契约用例的三态与准入不许手改）",
+      "cmd": "python hl_checks/dual_assets.py check",
+      "expect": "exit_code",
+      "timeout": 300
     }
   ]
 }

@@ -29,3 +29,8 @@ docs-minimind/
 # coverage 原始数据（每次重算都变，不入库；度量结果写 .csiv/observation.json）
 .coverage
 .coverage.*
+
+# 双循环资产仓库：账面（.dual/assets.json）入库——它就是「谁在保护哪个模块」的账；
+# 快照与临时探针仓库是本地产物，不入库。
+.dual/*
+!.dual/assets.json
